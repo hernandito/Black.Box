@@ -41,7 +41,11 @@ if ($cfg) {
 }
 
 /* ---- 2. clean vs unclean ----------------------------------------------- */
-$unclean = !is_file(BB_LOGMARK);
+// Absent marker = crash — but ONLY when we actually just booted. A mid-session
+// plugin install/upgrade also runs boot.php (and the marker was consumed at the
+// last real boot), so without the uptime guard every manual reinstall would cry
+// "unclean shutdown". A genuine crash always re-runs this within seconds of boot.
+$unclean = !is_file(BB_LOGMARK) && bb_uptime() < BB_BOOT_WINDOW;
 @unlink(BB_LOGMARK);                       // consume the marker either way
 
 /* ---- 3. forensics on an unclean boot ----------------------------------- */

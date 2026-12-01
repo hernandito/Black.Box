@@ -35,6 +35,7 @@ define('BB_FLASH_MAXAGE', 7 * 86400);                        // refresh the flas
 define('BB_FLASHCRON', '/etc/cron.daily/blackbox-flash');    // flash-backup trigger (RAM; recreated each boot)
 define('BB_STATE',   '/var/local/emhttp/blackbox.state');    // runtime status (RAM; cheap to read)
 define('BB_LOGMARK', BB_BASE . '/last-clean-shutdown');      // forensics: clean-shutdown marker
+define('BB_BOOT_WINDOW', 600);                               // sec: an absent marker only counts as a crash this soon after boot (a mid-session reinstall has high uptime → not a crash)
 define('BB_NOTIFY',  '/usr/local/emhttp/webGui/scripts/notify'); // native unRAID agent
 
 /* smbclient wants host\user; keep names tame so shell-quoting stays simple. */
@@ -493,6 +494,14 @@ function bb_is_mounted(): bool {
  * legacy mount and remove its empty mountpoint. Lazy umount so a stale/hung remote
  * can't wedge us; safe to call on every boot and on remove.
  */
+/* Seconds since boot. Lets boot.php tell a real boot-time run (low uptime) from a
+ * mid-session plugin reinstall/upgrade (high uptime). Unknown → large, so we never
+ * cry "crash" on a manual install. */
+function bb_uptime(): float {
+    $u = @file_get_contents('/proc/uptime');
+    return ($u !== false && $u !== '') ? (float)strtok($u, ' ') : PHP_FLOAT_MAX;
+}
+
 function bb_cleanup_legacy_mount(): void {
     if (strpos(bb_run('/bin/mount'), ' ' . BB_MOUNT_LEGACY . ' ') !== false) {
         bb_run('/sbin/umount '  . bb_q(BB_MOUNT_LEGACY) . ' 2>/dev/null');

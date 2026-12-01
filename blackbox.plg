@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name    "blackbox">
 <!ENTITY author  "hernandito">
-<!ENTITY version "2026.12.01">
+<!ENTITY version "2026.12.01a">
 <!ENTITY github  "hernandito/Black.Box">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">
 <!ENTITY plugdir "/usr/local/emhttp/plugins/&name;">
@@ -19,6 +19,11 @@
         min="6.12.0">
 
 <CHANGES>
+###2026.12.01a
+- No more false "unclean shutdown" alert on install/upgrade. boot.php runs on every
+  plugin (re)install, and an absent clean-shutdown marker was always read as a crash;
+  it now only counts as a crash within the first few minutes of an actual boot (uptime
+  guard), so manually installing or updating the plugin no longer cries wolf.
 ###2026.12.01
 - Mount moved out of /mnt: the off-box share now mounts at /var/lib/blackbox
   instead of /mnt/blackbox. A foreign cifs mount under /mnt sits inside unRAID's
