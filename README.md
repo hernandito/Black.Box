@@ -49,7 +49,8 @@ On the **next boot**, Black Box:
         └──▶ off-box SMB share  ──▶  live log file (flushed per line)
                                  ├─▶ preserved pre-crash log  (on boot)
                                  ├─▶ crash diagnosis + cause  (on boot)
-                                 └─▶ mirrored diagnostics .zip (newest 10)
+                                 ├─▶ mirrored diagnostics .zip (newest 10)
+                                 └─▶ full USB boot-drive backup + rebuild guide (newest 2)
 ```
 
 - **No remote agent.** unRAID mounts the remote shared folder; rsyslog writes the log file onto it. A slow or missing share never stalls logging.
@@ -75,6 +76,14 @@ The wizard negotiates the SMB dialect and security mode for you, and when a mach
 
 After an unclean shutdown, the **Live** tab surfaces a crash card: when it happened, the preserved off-box log, and a best-effort cause with the matching evidence lines pulled straight from the log. unRAID fires a native notification at the same time.
 
+## Flash (USB) backup & rebuild
+
+unRAID boots from a USB flash drive — lose it and you lose your configuration **and** your license key. So Black Box also zips the **entire boot drive** to the same off-box share: once when you first connect, then roughly weekly, keeping the newest 2. Beside the zip it drops a plain-text **rebuild guide** with step-by-step instructions to recreate a bootable stick on Windows if the original ever dies.
+
+It's a complete image by design — it includes the `config/` folder (disk assignments, keys) — so treat that share folder as sensitively as the flash drive itself. The **Live** tab shows the age and size of the latest backup.
+
+> **No setup needed.** This runs automatically once off-box logging is live; there's nothing to configure. (Recovering the license onto a *new* stick still needs unRAID's one-click key transfer — the rebuild guide walks you through it.)
+
 ## Install
 
 Black Box is a standard unRAID plugin.
@@ -93,7 +102,7 @@ It installs offline-safe — every file is cached on the flash drive under `/boo
 
 | File | Role |
 |------|------|
-| `bb-lib.php` | SMB discovery + auth negotiation, mount, rsyslog dual-write, logrotate, diagnostics mirror, crash diagnosis, native notify |
+| `bb-lib.php` | SMB discovery + auth negotiation, mount, rsyslog dual-write, logrotate, diagnostics mirror, flash (USB) backup, crash diagnosis, native notify |
 | `BlackBox.php` | AJAX endpoints: scan / test / apply / status / remove |
 | `boot.php` | boot-time: restore mount, seed + resume streaming, unclean-shutdown forensics |
 | `event/stopping_svcs` | writes the clean-shutdown marker on an orderly reboot |

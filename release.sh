@@ -15,7 +15,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 PLG="blackbox.plg"
-FILES=(bb-lib.php BlackBox.php boot.php BlackBox.page BlackBox.css BlackBox.js event/stopping_svcs black-box-icon.png black-box-icon-dark.png)
+# Each entry is a repo file. Use "installname=repopath" when the file is installed
+# under a different name than its repo path (README.md on the Plugins page is built
+# from plugins/<name>/README.md, but our GitHub landing README.md is a different,
+# much larger file — so the short plugin-readme.md ships AS README.md).
+FILES=(bb-lib.php BlackBox.php boot.php BlackBox.page BlackBox.css BlackBox.js event/stopping_svcs black-box-icon.png black-box-icon-dark.png README.md=plugin-readme.md)
 
 VERSION="$(sed -n 's/.*<!ENTITY version *"\([^"]*\)".*/\1/p' "$PLG")"
 [ -n "$VERSION" ] || { echo "ERROR: cannot read version from $PLG"; exit 1; }
@@ -31,10 +35,12 @@ echo "Releasing Black Box $VERSION"
 # Stage everything so 'git show :path' reflects exactly what will be committed.
 git add -A
 
-for f in "${FILES[@]}"; do
-  md5="$(git show ":$f" | md5sum | cut -d' ' -f1)"
-  sed -i -E "s#(<FILE Name=\"&cache;/${f}\"><URL>&src;/${f}</URL><MD5>)[a-fA-F0-9]*(</MD5></FILE>)#\1${md5}\2#" "$PLG"
-  printf "  %s  %s\n" "$md5" "$f"
+for entry in "${FILES[@]}"; do
+  dest="${entry%%=*}"          # name as installed / referenced in the .plg
+  src="${entry##*=}"           # path in the repo (== dest when no '=' present)
+  md5="$(git show ":$src" | md5sum | cut -d' ' -f1)"
+  sed -i -E "s#(<FILE Name=\"&cache;/${dest}\"><URL>&src;/${src}</URL><MD5>)[a-fA-F0-9]*(</MD5></FILE>)#\1${md5}\2#" "$PLG"
+  printf "  %s  %s%s\n" "$md5" "$src" "$([ "$dest" != "$src" ] && echo " -> $dest")"
 done
 
 git add -A
