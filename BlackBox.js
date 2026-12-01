@@ -250,7 +250,10 @@
     var grid = el("div", "bb-stat");
     grid.appendChild(tile("Off-box streaming", (st.mounted
       ? "<span class='bb-dot on'></span>Live" : "<span class='bb-dot off'></span>Not mounted")));
-    grid.appendChild(tile("Destination", esc((st.host || "?") + " \u2192 " + (st.share || "?"))));
+    var destV = esc((st.host || "?") + " \u2192 " + (st.share || "?"));
+    var acct  = st.user ? esc(st.user) : (st.mode === "guest" ? "guest" : "");
+    if (acct) destV += "<span class='bb-tsub'>as " + acct + "</span>";
+    grid.appendChild(tile("Destination", destV));
     grid.appendChild(tile("Mirrored so far", fmtBytes(st.bytes || 0)));
     grid.appendChild(tile("SMB profile", esc(st.profile || "\u2014")));
     var fb = st.flash || {};

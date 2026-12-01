@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name    "blackbox">
 <!ENTITY author  "hernandito">
-<!ENTITY version "2026.12.01b">
+<!ENTITY version "2026.12.01c">
 <!ENTITY github  "hernandito/Black.Box">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">
 <!ENTITY plugdir "/usr/local/emhttp/plugins/&name;">
@@ -19,6 +19,10 @@
         min="6.12.0">
 
 <CHANGES>
+###2026.12.01c
+- Live status: the Destination tile now shows the SMB account the off-box mount
+  authenticates as (small sub-line, e.g. "as unraidlog"), or "guest" for a
+  guest mount — so you can see at a glance which Windows user Black Box connects with.
 ###2026.12.01b
 - Shortened the Plugins-page description to a single concise line.
 ###2026.12.01a

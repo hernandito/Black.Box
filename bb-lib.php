@@ -522,6 +522,8 @@ function bb_status(): array {
         'configured' => file_exists(BB_CONF),
         'host'       => $cfg['host'] ?? '',
         'share'      => $cfg['share'] ?? '',
+        'user'       => $cfg['user'] ?? '',      // Windows/SMB account the mount authenticates as
+        'mode'       => $cfg['mode'] ?? '',       // 'user' or 'guest'
         'os'         => $cfg['os'] ?? '',
         'mounted'    => $mounted,
         'remoteFile' => $remote,

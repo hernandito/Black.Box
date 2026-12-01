@@ -114,6 +114,8 @@
 .bb-tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
 .bb-tile .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600}
 .bb-tile .v{font-size:18px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.bb-tile .v .bb-tsub{display:block;font-size:11px;font-weight:500;color:var(--mut);
+  margin-top:3px;letter-spacing:.01em;font-variant-numeric:normal}
 .bb-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
 .bb-dot.on{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
 .bb-dot.off{background:var(--bad)}
