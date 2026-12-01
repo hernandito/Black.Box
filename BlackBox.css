@@ -1,0 +1,138 @@
+/* Black Box — wizard + live status. Light default, .bb-dark override. */
+.bb-wrap{
+  --bg:#f4f5f7; --panel:#ffffff; --ink:#1c2230; --mut:#5b6472; --line:#e3e6ec;
+  --accent:#f05523; --accent-ink:#fff; --good:#16a34a; --warn:#d97706; --bad:#dc2626;
+  --chip:#eef1f6; --shadow:0 1px 2px rgba(20,30,50,.06),0 6px 18px rgba(20,30,50,.06);
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  font-family:var(--sans); color:var(--ink); max-width:none; width:100%;
+}
+.bb-wrap.bb-dark{
+  --bg:#0f1319; --panel:#171c24; --ink:#e8ebf0; --mut:#9aa4b2; --line:#272e3a;
+  --accent:#f05523; --accent-ink:#fff; --good:#34d399; --warn:#fbbf24; --bad:#f87171;
+  --chip:#1e2530; --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.35);
+}
+.bb-wrap *{box-sizing:border-box}
+
+/* header */
+.bb-head{display:flex;align-items:flex-start;gap:14px;margin:4px 0 18px}
+.bb-mark{width:64px;height:64px;flex:none;object-fit:contain;display:block}
+.bb-title{font-family:"Arial Black","Arial Bold",Arial,"Helvetica Neue",sans-serif;
+  font-weight:900;font-size:26px;letter-spacing:-.02em;line-height:1.05;color:var(--ink)}
+.bb-title .bb-box{color:var(--accent)}
+.bb-sub{color:var(--mut);font-size:13px;margin-top:3px;max-width:62ch}
+
+/* stepper */
+.bb-steps{display:flex;gap:6px;margin:0 0 20px;flex-wrap:wrap}
+.bb-step{display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:9px;
+  background:var(--chip);color:var(--mut);font-size:13px;font-weight:600}
+.bb-step .n{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
+  background:var(--panel);color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.bb-step.on{background:var(--accent);color:var(--accent-ink)}
+.bb-step.on .n{background:var(--accent-ink);color:var(--accent)}
+.bb-step.done{color:var(--good)}
+.bb-step.done .n{background:var(--good);color:var(--panel)}
+
+/* panels */
+.bb-panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  padding:22px;box-shadow:var(--shadow);margin-bottom:16px}
+.bb-panel h2{font-size:16px;font-weight:700;margin:0 0 4px}
+.bb-panel .lede{color:var(--mut);font-size:13px;margin:0 0 16px;max-width:64ch}
+
+/* OS picker */
+.bb-os{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+/* Scoped under .bb-wrap + !important so unRAID's own button theming (which sets
+   button backgrounds/hover with !important) can't override our colors. */
+.bb-wrap .bb-os button{all:unset;cursor:pointer;border:2px solid var(--line) !important;border-radius:12px;
+  padding:18px 14px;text-align:center;background:var(--bg) !important;transition:background .12s,border-color .12s}
+.bb-wrap .bb-os button:hover{background:var(--accent) !important;border-color:var(--accent) !important}
+.bb-wrap .bb-os button.sel{background:var(--accent) !important;border:none !important}
+.bb-os .ico{line-height:0;color:var(--ink);height:34px;display:flex;align-items:center;justify-content:center}
+.bb-os .ico svg{width:32px;height:32px;display:block}
+.bb-wrap .bb-os button:hover .ico,.bb-wrap .bb-os button.sel .ico,
+.bb-wrap .bb-os button:hover .nm,.bb-wrap .bb-os button.sel .nm{color:var(--accent-ink)}
+.bb-wrap .bb-os button:hover .dt,.bb-wrap .bb-os button.sel .dt{color:#000}
+.bb-os .nm{font-weight:600;margin-top:10px}
+.bb-os .dt{color:var(--mut);font-size:12px;margin-top:2px}
+
+/* guide */
+.bb-guide{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:16px 18px;margin-top:4px}
+.bb-guide ol{margin:0;padding-left:20px}
+.bb-guide li{margin:7px 0;font-size:13.5px;line-height:1.5}
+.bb-guide code{font-family:var(--mono);font-size:12.5px;background:var(--chip);
+  padding:2px 6px;border-radius:5px;white-space:nowrap}
+.bb-note{font-size:12.5px;color:var(--mut);margin-top:12px;display:flex;gap:8px}
+.bb-note.warn{color:var(--warn)}
+
+/* forms */
+.bb-field{margin:12px 0}
+.bb-field label{display:block;font-size:12px;font-weight:600;color:var(--mut);
+  text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px}
+.bb-field input[type=text],.bb-field input[type=password]{width:100%;padding:10px 12px;
+  border:1.5px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);
+  font-family:var(--sans);font-size:14px}
+.bb-field input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.bb-row{display:flex;gap:12px;flex-wrap:wrap}
+.bb-row .bb-field{flex:1;min-width:180px}
+.bb-radio{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
+.bb-radio label{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;
+  padding:9px 13px;border:1.5px solid var(--line);border-radius:9px;font-size:13.5px;background:var(--bg)}
+.bb-radio label.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+
+/* share list */
+.bb-shares{display:flex;flex-direction:column;gap:7px;margin-top:6px}
+.bb-shares button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;
+  padding:11px 14px;border:1.5px solid var(--line);border-radius:9px;background:var(--bg);font-size:14px}
+.bb-shares button:hover{border-color:var(--accent)}
+.bb-shares button.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.bb-shares .fi{font-size:16px;opacity:.7}
+
+/* buttons */
+.bb-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.bb-btn{all:unset;cursor:pointer;padding:10px 18px;border-radius:9px;font-weight:600;font-size:14px;
+  border:1.5px solid var(--line);background:var(--bg);color:var(--ink);transition:.12s}
+.bb-btn:hover{border-color:var(--accent)}
+.bb-btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.bb-btn.primary:hover{filter:brightness(1.07)}
+.bb-btn.ghost{background:transparent}
+.bb-btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+.bb-btn[disabled]{opacity:.45;cursor:not-allowed}
+.bb-btn .spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;
+  border-right-color:transparent;border-radius:50%;animation:bbspin .7s linear infinite;vertical-align:-2px;margin-right:7px}
+@keyframes bbspin{to{transform:rotate(360deg)}}
+
+/* result banners */
+.bb-banner{display:flex;gap:11px;padding:12px 15px;border-radius:10px;font-size:13.5px;margin-top:14px;line-height:1.45}
+.bb-banner.ok{background:color-mix(in srgb,var(--good) 12%,var(--panel));color:var(--good);
+  border:1px solid color-mix(in srgb,var(--good) 35%,transparent)}
+.bb-banner.err{background:color-mix(in srgb,var(--bad) 10%,var(--panel));color:var(--bad);
+  border:1px solid color-mix(in srgb,var(--bad) 32%,transparent)}
+.bb-banner .fi{flex:none;font-size:16px}
+
+/* live status */
+.bb-stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.bb-tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
+.bb-tile .k{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600}
+.bb-tile .v{font-size:18px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.bb-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.bb-dot.on{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
+.bb-dot.off{background:var(--bad)}
+
+.bb-flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 16px;font-size:13px}
+.bb-flow .node{padding:8px 13px;border-radius:9px;background:var(--chip);font-weight:600}
+.bb-flow .node.live{background:var(--accent);color:var(--accent-ink)}
+.bb-flow .arr{color:var(--mut)}
+
+.bb-tail{font-family:var(--mono);font-size:12px;line-height:1.55;background:#0b0e13;color:#cdd6e3;
+  border-radius:11px;padding:14px 16px;max-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.bb-tail .hot{color:#fca5a5}
+
+.bb-crash{border:1px solid color-mix(in srgb,var(--bad) 40%,var(--line));border-radius:12px;
+  padding:16px 18px;background:color-mix(in srgb,var(--bad) 7%,var(--panel));margin-bottom:16px}
+.bb-crash h3{margin:0 0 4px;font-size:15px;color:var(--bad)}
+.bb-crash .det{font-size:13px;color:var(--ink);line-height:1.5;margin-bottom:8px}
+.bb-crash .ev{font-family:var(--mono);font-size:11.5px;color:var(--mut);white-space:pre-wrap;
+  background:var(--bg);border-radius:8px;padding:9px 11px}
+
+.bb-empty{color:var(--mut);padding:40px;text-align:center}
+@media(max-width:560px){.bb-os{grid-template-columns:1fr}}

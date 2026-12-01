@@ -1,0 +1,131 @@
+<?xml version="1.0" standalone="yes"?>
+<!DOCTYPE PLUGIN [
+<!ENTITY name    "blackbox">
+<!ENTITY author  "hernandito">
+<!ENTITY version "2026.11.30">
+<!ENTITY github  "hernandito/Black.Box">
+<!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">
+<!ENTITY plugdir "/usr/local/emhttp/plugins/&name;">
+<!ENTITY cache   "/boot/config/plugins/&name;/&version;">
+<!ENTITY src     "https://raw.githubusercontent.com/&github;/&version;">
+]>
+<PLUGIN name="&name;"
+        author="&author;"
+        version="&version;"
+        launch="Settings/BlackBox"
+        pluginURL="&pluginURL;"
+        support="https://github.com/&github;"
+        min="6.12.0">
+
+<CHANGES>
+###2026.11.30
+- First working release — proven on real hardware (unRAID 7.4.1 + Windows 11 SMB).
+- Crash capture hardened: every syslog line is now pushed off-box immediately
+  (rsyslog flushOnTXEnd, no async write buffer; cifs cache=none), so the pre-crash
+  log tail isn't lost sitting in RAM when the server goes down.
+- Diagnostics mirrored off-box: unRAID's diagnostics bundles (the full crash
+  snapshot — SMART, dmesg, config) are copied to the share, so they survive even a
+  flash wipe. Kept to the newest 10.
+- Flash (USB) backup off-box: the whole boot drive is zipped to the share (~weekly
+  and on setup), with a plain-text Windows rebuild guide beside it — so a dead USB
+  can be rebuilt. Full image by design (includes config/); kept to the newest 2.
+- Bounded storage: the off-box log is size-capped via logrotate (25M x5, compressed)
+  and preserved pre-crash logs are compressed and limited — the share folder can't
+  grow without limit.
+- Full history: the off-box log is now seeded with the in-RAM syslog when streaming
+  starts, so it matches Tools > System Log (boot sequence included) instead of only
+  showing lines since logging was enabled.
+- Clearer connection errors: mount failures are now explained in plain language
+  (wrong password, share read-only, share not found, host unreachable) instead of
+  a generic "could not connect".
+- Wizard polish: OS picker shows a clear selected state, full-width layout, and a
+  larger logo.
+###2026.11.23
+- Scaffold: 4-step connection wizard, SMB auth negotiation, rsyslog dual-write,
+  boot-time restore + crash forensics, native-notify alerting, branding.
+</CHANGES>
+
+<!--
+  OFFLINE-SAFE INSTALL
+  Community Applications requires an MD5 on EVERY downloaded file. Each MD5 is of
+  the COMMITTED GIT BLOB (LF), not the Windows working copy (CRLF) — regenerate
+  with ./release.sh on every release (it re-hashes, commits, tags, and pushes
+  branch + tag together; the download URLs via &src; are pinned to the tag, so a
+  plain push without the tag leaves them 404). Files are cached on the flash drive
+  under &cache; (a per-version folder), so a boot needs no internet after the first
+  install. The install script below copies them into the RAM plugin folder.
+-->
+<FILE Name="&cache;/bb-lib.php"><URL>&src;/bb-lib.php</URL><MD5>c686bc2fc581c1f881a34f8bc1e55c25</MD5></FILE>
+<FILE Name="&cache;/BlackBox.php"><URL>&src;/BlackBox.php</URL><MD5>83365b8b8d5a815d6edf2bf85d687511</MD5></FILE>
+<FILE Name="&cache;/boot.php"><URL>&src;/boot.php</URL><MD5>b740ec9b33284073c650538be957cbb3</MD5></FILE>
+<FILE Name="&cache;/BlackBox.page"><URL>&src;/BlackBox.page</URL><MD5>de0a69901492f071dbd6c5fadf7fc884</MD5></FILE>
+<FILE Name="&cache;/BlackBox.css"><URL>&src;/BlackBox.css</URL><MD5>01eeaf1209fa9af662d9fde2ccebe1d0</MD5></FILE>
+<FILE Name="&cache;/BlackBox.js"><URL>&src;/BlackBox.js</URL><MD5>370899b744408657194210d5aabf50fe</MD5></FILE>
+<FILE Name="&cache;/event/stopping_svcs"><URL>&src;/event/stopping_svcs</URL><MD5>b65aca4b2017dba8c17f32fadd0d40af</MD5></FILE>
+<FILE Name="&cache;/black-box-icon.png"><URL>&src;/black-box-icon.png</URL><MD5>f0f5af3045d2a041c266fa28ab64d4e0</MD5></FILE>
+<FILE Name="&cache;/black-box-icon-dark.png"><URL>&src;/black-box-icon-dark.png</URL><MD5>c39fd57a0a73695d19f606aec636c8c5</MD5></FILE>
+
+<FILE Run="/bin/bash">
+<INLINE>
+<![CDATA[
+NAME="blackbox"
+PLUGDIR="/usr/local/emhttp/plugins/$NAME"
+CONF="/boot/config/plugins/$NAME"
+VERSION="]]>&version;<![CDATA["
+CACHE="$CONF/$VERSION"
+
+# Lay down a clean copy of this version (offline-safe pattern).
+rm -rf "$PLUGDIR"
+mkdir -p "$PLUGDIR" "$CONF"
+# During dev the files are pushed straight into $PLUGDIR by scp; at release they
+# come from $CACHE (the <FILE> downloads above).
+[ -d "$CACHE" ] && cp -r "$CACHE"/. "$PLUGDIR"/
+
+# Prune cached files from older versions (keeps config.json/creds and other
+# settings, which live directly in $CONF, not in a version subfolder).
+for d in "$CONF"/*/; do
+  v=$(basename "$d")
+  case "$v" in
+    20[0-9][0-9].[0-9][0-9].[0-9][0-9]*) [ "$v" != "$VERSION" ] && rm -rf "$d" ;;
+  esac
+done
+
+# unRAID fires event scripts from the plugin's event/ dir — make it executable.
+[ -f "$PLUGDIR/event/stopping_svcs" ] && chmod +x "$PLUGDIR/event/stopping_svcs"
+
+chown -R root:root "$PLUGDIR"
+chmod -R 755 "$PLUGDIR"
+
+# Restore the off-box mount + resume rsyslog, and run crash forensics.
+# This runs on every boot because unRAID reinstalls plugins from flash at boot.
+/usr/bin/php "$PLUGDIR/boot.php" 2>/dev/null || true
+
+echo ""
+echo "----------------------------------------------------"
+echo " Black Box installed (version $VERSION)."
+echo " Open Settings -> Utilities -> Black Box to connect."
+echo "----------------------------------------------------"
+echo ""
+]]>
+</INLINE>
+</FILE>
+
+<FILE Run="/bin/bash" Method="remove">
+<INLINE>
+<![CDATA[
+NAME="blackbox"
+# Tear down the live mirror but KEEP the user's off-box logs (they're on the remote share).
+rm -f /etc/rsyslog.d/blackbox.conf
+rm -f /etc/logrotate.d/blackbox
+rm -f /etc/cron.daily/blackbox-flash
+[ -x /etc/rc.d/rc.rsyslogd ] && /etc/rc.d/rc.rsyslogd restart
+/sbin/umount /mnt/blackbox 2>/dev/null
+rm -rf "/usr/local/emhttp/plugins/$NAME"
+echo ""
+echo " Black Box uninstalled. The saved connection in /boot/config/plugins/$NAME was kept."
+echo " Off-box logs on the remote share were not touched."
+echo ""
+]]>
+</INLINE>
+</FILE>
+</PLUGIN>

@@ -1,0 +1,6 @@
+# Normalize line endings so MD5s computed from the git blob (LF) are stable.
+# CA requires a per-file MD5; always hash the committed blob, not the Windows
+# working copy:  git show <tag>:<path> | md5sum
+* text=auto eol=lf
+*.svg text eol=lf
+*.png binary

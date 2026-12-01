@@ -1,0 +1,10 @@
+#!/bin/bash
+# Black Box — fired by unRAID when services stop on an ORDERLY shutdown/reboot.
+# Writing this marker is how boot.php tells a clean shutdown from a crash:
+# next boot, marker present => clean (consumed); marker absent => unclean.
+BASE="/boot/config/plugins/blackbox"
+[ -d "$BASE" ] && date -Iseconds > "$BASE/last-clean-shutdown"
+# Flush and unmount the off-box share cleanly so the final lines land.
+/bin/sync
+/sbin/umount /mnt/blackbox 2>/dev/null
+exit 0

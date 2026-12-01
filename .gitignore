@@ -1,0 +1,10 @@
+# Runtime / local — never commit secrets or state.
+creds
+config.json
+last-crash.json
+last-clean-shutdown
+*.log
+
+# Design masters stay in OneDrive, not the repo. Ship only the PNG exports.
+*.psd
+*.ai
