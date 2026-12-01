@@ -88,7 +88,7 @@
 <FILE Name="&cache;/black-box-icon.png"><URL>&src;/black-box-icon.png</URL><MD5>c557446c92ccf1c5c8883507c24cdea5</MD5></FILE>
 <FILE Name="&cache;/black-box-icon-dark.png"><URL>&src;/black-box-icon-dark.png</URL><MD5>c39fd57a0a73695d19f606aec636c8c5</MD5></FILE>
 <!-- Short description shown on the unRAID Plugins page (ShowPlugins.php renders plugins/<name>/README.md). Installed as README.md; the big landing README stays on GitHub. -->
-<FILE Name="&cache;/README.md"><URL>&src;/plugin-readme.md</URL><MD5>9ba7f2ecd800e75f99982351e138e366</MD5></FILE>
+<FILE Name="&cache;/README.md"><URL>&src;/plugin-readme.md</URL><MD5>8e33c5a517139010a301399367e4fc6b</MD5></FILE>
 
 <FILE Run="/bin/bash">
 <INLINE>
