@@ -67,17 +67,17 @@
   under &cache; (a per-version folder), so a boot needs no internet after the first
   install. The install script below copies them into the RAM plugin folder.
 -->
-<FILE Name="&cache;/bb-lib.php"><URL>&src;/bb-lib.php</URL><MD5>c686bc2fc581c1f881a34f8bc1e55c25</MD5></FILE>
-<FILE Name="&cache;/BlackBox.php"><URL>&src;/BlackBox.php</URL><MD5>83365b8b8d5a815d6edf2bf85d687511</MD5></FILE>
-<FILE Name="&cache;/boot.php"><URL>&src;/boot.php</URL><MD5>b740ec9b33284073c650538be957cbb3</MD5></FILE>
+<FILE Name="&cache;/bb-lib.php"><URL>&src;/bb-lib.php</URL><MD5>93e502beec65d50daeb5e6e409908b5d</MD5></FILE>
+<FILE Name="&cache;/BlackBox.php"><URL>&src;/BlackBox.php</URL><MD5>7256d96beb1ef918118b4784e1632dd7</MD5></FILE>
+<FILE Name="&cache;/boot.php"><URL>&src;/boot.php</URL><MD5>fadef6e93e9edb2c17348e98baae55cb</MD5></FILE>
 <FILE Name="&cache;/BlackBox.page"><URL>&src;/BlackBox.page</URL><MD5>de0a69901492f071dbd6c5fadf7fc884</MD5></FILE>
 <FILE Name="&cache;/BlackBox.css"><URL>&src;/BlackBox.css</URL><MD5>01eeaf1209fa9af662d9fde2ccebe1d0</MD5></FILE>
-<FILE Name="&cache;/BlackBox.js"><URL>&src;/BlackBox.js</URL><MD5>370899b744408657194210d5aabf50fe</MD5></FILE>
-<FILE Name="&cache;/event/stopping_svcs"><URL>&src;/event/stopping_svcs</URL><MD5>b65aca4b2017dba8c17f32fadd0d40af</MD5></FILE>
+<FILE Name="&cache;/BlackBox.js"><URL>&src;/BlackBox.js</URL><MD5>52a2854ba4539d8142a008672d7a3548</MD5></FILE>
+<FILE Name="&cache;/event/stopping_svcs"><URL>&src;/event/stopping_svcs</URL><MD5>2ba80623c5c38bfe6a7067bb74d0b027</MD5></FILE>
 <FILE Name="&cache;/black-box-icon.png"><URL>&src;/black-box-icon.png</URL><MD5>f0f5af3045d2a041c266fa28ab64d4e0</MD5></FILE>
 <FILE Name="&cache;/black-box-icon-dark.png"><URL>&src;/black-box-icon-dark.png</URL><MD5>c39fd57a0a73695d19f606aec636c8c5</MD5></FILE>
 <!-- Short description shown on the unRAID Plugins page (ShowPlugins.php renders plugins/<name>/README.md). Installed as README.md; the big landing README stays on GitHub. -->
-<FILE Name="&cache;/README.md"><URL>&src;/plugin-readme.md</URL><MD5></MD5></FILE>
+<FILE Name="&cache;/README.md"><URL>&src;/plugin-readme.md</URL><MD5>9ba7f2ecd800e75f99982351e138e366</MD5></FILE>
 
 <FILE Run="/bin/bash">
 <INLINE>

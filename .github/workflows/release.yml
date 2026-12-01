@@ -1,0 +1,63 @@
+name: release
+
+# Cut a Community Applications release automatically on every push to main.
+#
+# Why this exists: unRAID/CA requires an <MD5> on every <FILE> in the .plg, and the
+# MD5 must match the bytes raw.githubusercontent serves (the committed GIT BLOB, LF).
+# The download URLs (&src;) are pinned to the version TAG. So a release means:
+# recompute each file's blob MD5 into blackbox.plg, then tag the version and push it.
+# This workflow does all of that in the cloud — so updating the plugin is just:
+#   edit files -> bump <!ENTITY version "..."> -> commit + push (no terminal).
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write        # allow the bot to commit the refreshed .plg and push the tag
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # need full history + tags
+
+      - name: Recompute MD5s and (re)tag the version
+        run: |
+          set -euo pipefail
+          PLG="blackbox.plg"
+          # "installname=repopath" when the installed filename differs from the repo path.
+          FILES=(bb-lib.php BlackBox.php boot.php BlackBox.page BlackBox.css BlackBox.js \
+                 event/stopping_svcs black-box-icon.png black-box-icon-dark.png \
+                 README.md=plugin-readme.md)
+
+          VERSION="$(sed -n 's/.*<!ENTITY version *"\([^"]*\)".*/\1/p' "$PLG")"
+          [ -n "$VERSION" ] || { echo "ERROR: cannot read version from $PLG"; exit 1; }
+          echo "Releasing Black Box $VERSION"
+
+          for entry in "${FILES[@]}"; do
+            dest="${entry%%=*}"; src="${entry##*=}"
+            # Hash the committed blob (LF) — exactly what raw.githubusercontent serves.
+            md5="$(git show "HEAD:$src" | md5sum | cut -d' ' -f1)"
+            sed -i -E "s#(<FILE Name=\"&cache;/${dest}\"><URL>&src;/${src}</URL><MD5>)[a-fA-F0-9]*(</MD5></FILE>)#\1${md5}\2#" "$PLG"
+            printf '  %s  %s%s\n' "$md5" "$src" "$([ "$dest" != "$src" ] && echo " -> $dest")"
+          done
+
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          if ! git diff --quiet -- "$PLG"; then
+            git add "$PLG"
+            # [skip ci] so this bot commit doesn't re-trigger the workflow.
+            git commit -m "Release $VERSION (auto MD5) [skip ci]"
+            git push origin HEAD:main
+          else
+            echo "blackbox.plg MD5s already current — no commit needed."
+          fi
+
+          # Point the version tag at the commit that holds the matching .plg + files.
+          git tag -f "$VERSION"
+          git push -f origin "$VERSION"
+          echo "Released $VERSION."
