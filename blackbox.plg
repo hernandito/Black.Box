@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name    "blackbox">
 <!ENTITY author  "hernandito">
-<!ENTITY version "2026.12.01a">
+<!ENTITY version "2026.12.01b">
 <!ENTITY github  "hernandito/Black.Box">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">
 <!ENTITY plugdir "/usr/local/emhttp/plugins/&name;">
@@ -19,6 +19,8 @@
         min="6.12.0">
 
 <CHANGES>
+###2026.12.01b
+- Shortened the Plugins-page description to a single concise line.
 ###2026.12.01a
 - No more false "unclean shutdown" alert on install/upgrade. boot.php runs on every
   plugin (re)install, and an absent clean-shutdown marker was always read as a crash;
