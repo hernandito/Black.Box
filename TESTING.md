@@ -65,12 +65,12 @@ NAS need SMB1. Whatever wins here is the `vers=` the mount should pin.
 Listing shares ≠ being able to write the log. Prove the write:
 
 ```
-mkdir -p /mnt/blackbox
+mkdir -p /var/lib/blackbox
 # user account:
-mount -t cifs //192.168.0.72/unraid-logs /mnt/blackbox \
+mount -t cifs //192.168.0.72/unraid-logs /var/lib/blackbox \
   -o username=you,password=PASS,vers=3.0,uid=0,gid=0,file_mode=0644,dir_mode=0755,soft
-echo "black box write test $(date)" > /mnt/blackbox/.bbtest && cat /mnt/blackbox/.bbtest && rm /mnt/blackbox/.bbtest
-umount /mnt/blackbox
+echo "black box write test $(date)" > /var/lib/blackbox/.bbtest && cat /var/lib/blackbox/.bbtest && rm /var/lib/blackbox/.bbtest
+umount /var/lib/blackbox
 ```
 - Mount fails → read the error; map it against `bb_explain_smb_error()`.
 - Mount OK but `Permission denied` on write → the share is Read-only for this user
@@ -80,7 +80,7 @@ umount /mnt/blackbox
 
 Guest variant to try (expect it to fail on default Win11):
 ```
-mount -t cifs //192.168.0.72/unraid-logs /mnt/blackbox -o guest,vers=3.0,soft
+mount -t cifs //192.168.0.72/unraid-logs /var/lib/blackbox -o guest,vers=3.0,soft
 ```
 
 ## 4. Does rsyslog actually write to the mount?
@@ -89,7 +89,7 @@ With the share mounted, drop the action config and restart rsyslog:
 ```
 php /usr/local/emhttp/plugins/blackbox/boot.php      # or let the wizard Apply do it
 logger "black box test line"
-tail -n 5 /mnt/blackbox/tower-syslog.log             # should show the test line
+tail -n 5 /var/lib/blackbox/tower-syslog.log             # should show the test line
 ```
 Watch for: does unRAID's `rc.rsyslogd restart` keep our `/etc/rsyslog.d/blackbox.conf`
 drop-in, or does it regenerate `rsyslog.conf` and ignore `/etc/rsyslog.d/`? If the

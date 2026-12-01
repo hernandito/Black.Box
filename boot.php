@@ -17,6 +17,9 @@ require __DIR__ . '/bb-lib.php';
 
 $cfg = bb_load();
 
+/* ---- 0. migrate off the legacy /mnt/blackbox mount --------------------- */
+bb_cleanup_legacy_mount();
+
 /* ---- 1. restore off-box streaming -------------------------------------- */
 if ($cfg) {
     @mkdir(BB_MOUNT, 0755, true);

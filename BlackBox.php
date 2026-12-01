@@ -74,6 +74,8 @@ case 'remove':
     bb_remove_logrotate();
     bb_remove_flash_cron();
     bb_run('/sbin/umount ' . bb_q(BB_MOUNT));
+    @rmdir(BB_MOUNT);
+    bb_cleanup_legacy_mount();                 // tear down any pre-2026.12.01 /mnt/blackbox mount too
     @unlink(BB_CONF);
     @unlink(BB_CREDS);
     echo json_encode(['ok' => true]);

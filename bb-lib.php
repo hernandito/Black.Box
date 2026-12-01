@@ -24,7 +24,8 @@ define('BB_NAME',    'blackbox');
 define('BB_BASE',    '/boot/config/plugins/blackbox');       // persistent config on flash
 define('BB_CONF',    BB_BASE . '/config.json');              // saved connection
 define('BB_CREDS',   BB_BASE . '/creds');                    // cifs credentials file (chmod 600)
-define('BB_MOUNT',   '/mnt/blackbox');                       // where the remote share is mounted
+define('BB_MOUNT',   '/var/lib/blackbox');                   // where the remote share is mounted (deliberately NOT under /mnt)
+define('BB_MOUNT_LEGACY', '/mnt/blackbox');                  // pre-2026.12.01 location — migrated away from (see bb_cleanup_legacy_mount)
 define('BB_RSYSLOG', '/etc/rsyslog.d/blackbox.conf');        // our rsyslog action drop-in
 define('BB_LOGROTATE','/etc/logrotate.d/blackbox');          // size-cap for the off-box log
 define('BB_KEEP_DIAG',    10);                               // diagnostics zips kept off-box
@@ -481,6 +482,23 @@ TXT;
 
 function bb_is_mounted(): bool {
     return strpos(bb_run('/bin/mount'), ' ' . BB_MOUNT . ' ') !== false;
+}
+
+/**
+ * Migrate off the old /mnt/blackbox location. Earlier versions mounted the share
+ * under /mnt, which puts a foreign cifs mount inside unRAID's array namespace: it
+ * can surface alongside real shares and, if the remote goes away, block a clean
+ * array stop — ironically causing the kind of unclean shutdown this plugin exists
+ * to capture. We now mount under BB_MOUNT (outside /mnt). Tear down any leftover
+ * legacy mount and remove its empty mountpoint. Lazy umount so a stale/hung remote
+ * can't wedge us; safe to call on every boot and on remove.
+ */
+function bb_cleanup_legacy_mount(): void {
+    if (strpos(bb_run('/bin/mount'), ' ' . BB_MOUNT_LEGACY . ' ') !== false) {
+        bb_run('/sbin/umount '  . bb_q(BB_MOUNT_LEGACY) . ' 2>/dev/null');
+        bb_run('/sbin/umount -l ' . bb_q(BB_MOUNT_LEGACY) . ' 2>/dev/null'); // lazy fallback if busy
+    }
+    @rmdir(BB_MOUNT_LEGACY);   // only succeeds when empty (i.e. unmounted)
 }
 
 /* A compact runtime status blob for the live tab. */

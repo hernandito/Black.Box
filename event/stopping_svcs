@@ -6,5 +6,7 @@ BASE="/boot/config/plugins/blackbox"
 [ -d "$BASE" ] && date -Iseconds > "$BASE/last-clean-shutdown"
 # Flush and unmount the off-box share cleanly so the final lines land.
 /bin/sync
-/sbin/umount /mnt/blackbox 2>/dev/null
+/sbin/umount /var/lib/blackbox 2>/dev/null
+/sbin/umount /mnt/blackbox 2>/dev/null     # legacy location (pre-2026.12.01)
+/bin/rmdir  /mnt/blackbox 2>/dev/null
 exit 0

@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name    "blackbox">
 <!ENTITY author  "hernandito">
-<!ENTITY version "2026.11.30">
+<!ENTITY version "2026.12.01">
 <!ENTITY github  "hernandito/Black.Box">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">
 <!ENTITY plugdir "/usr/local/emhttp/plugins/&name;">
@@ -18,6 +18,14 @@
         min="6.12.0">
 
 <CHANGES>
+###2026.12.01
+- Mount moved out of /mnt: the off-box share now mounts at /var/lib/blackbox
+  instead of /mnt/blackbox. A foreign cifs mount under /mnt sits inside unRAID's
+  array namespace — it can appear alongside real user shares and, if the remote
+  goes away, block a clean array stop (the very kind of unclean shutdown this
+  plugin is meant to capture). Upgrading auto-migrates: the old /mnt/blackbox
+  mount is unmounted and its empty folder removed, with no loss of off-box data
+  (that lives on the remote share, not on unRAID).
 ###2026.11.30
 - First working release — proven on real hardware (unRAID 7.4.1 + Windows 11 SMB).
 - Crash capture hardened: every syslog line is now pushed off-box immediately
@@ -119,7 +127,9 @@ rm -f /etc/rsyslog.d/blackbox.conf
 rm -f /etc/logrotate.d/blackbox
 rm -f /etc/cron.daily/blackbox-flash
 [ -x /etc/rc.d/rc.rsyslogd ] && /etc/rc.d/rc.rsyslogd restart
-/sbin/umount /mnt/blackbox 2>/dev/null
+/sbin/umount /var/lib/blackbox 2>/dev/null
+/sbin/umount /mnt/blackbox 2>/dev/null     # legacy location (pre-2026.12.01)
+rmdir /mnt/blackbox 2>/dev/null
 rm -rf "/usr/local/emhttp/plugins/$NAME"
 echo ""
 echo " Black Box uninstalled. The saved connection in /boot/config/plugins/$NAME was kept."
