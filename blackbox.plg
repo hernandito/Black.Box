@@ -79,7 +79,7 @@
 <FILE Name="&cache;/BlackBox.css"><URL>&src;/BlackBox.css</URL><MD5>01eeaf1209fa9af662d9fde2ccebe1d0</MD5></FILE>
 <FILE Name="&cache;/BlackBox.js"><URL>&src;/BlackBox.js</URL><MD5>52a2854ba4539d8142a008672d7a3548</MD5></FILE>
 <FILE Name="&cache;/event/stopping_svcs"><URL>&src;/event/stopping_svcs</URL><MD5>2ba80623c5c38bfe6a7067bb74d0b027</MD5></FILE>
-<FILE Name="&cache;/black-box-icon.png"><URL>&src;/black-box-icon.png</URL><MD5>f0f5af3045d2a041c266fa28ab64d4e0</MD5></FILE>
+<FILE Name="&cache;/black-box-icon.png"><URL>&src;/black-box-icon.png</URL><MD5>c557446c92ccf1c5c8883507c24cdea5</MD5></FILE>
 <FILE Name="&cache;/black-box-icon-dark.png"><URL>&src;/black-box-icon-dark.png</URL><MD5>c39fd57a0a73695d19f606aec636c8c5</MD5></FILE>
 <!-- Short description shown on the unRAID Plugins page (ShowPlugins.php renders plugins/<name>/README.md). Installed as README.md; the big landing README stays on GitHub. -->
 <FILE Name="&cache;/README.md"><URL>&src;/plugin-readme.md</URL><MD5>9ba7f2ecd800e75f99982351e138e366</MD5></FILE>
