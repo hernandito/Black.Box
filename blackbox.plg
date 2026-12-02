@@ -82,7 +82,7 @@
 <FILE Name="&cache;/BlackBox.php"><URL>&src;/BlackBox.php</URL><MD5>7256d96beb1ef918118b4784e1632dd7</MD5></FILE>
 <FILE Name="&cache;/boot.php"><URL>&src;/boot.php</URL><MD5>299d7f284fb5b390b8ed3add078fb1eb</MD5></FILE>
 <FILE Name="&cache;/BlackBox.page"><URL>&src;/BlackBox.page</URL><MD5>de0a69901492f071dbd6c5fadf7fc884</MD5></FILE>
-<FILE Name="&cache;/BlackBox.css"><URL>&src;/BlackBox.css</URL><MD5>6f3a98879bc11f2f33a1db26ca4c07f9</MD5></FILE>
+<FILE Name="&cache;/BlackBox.css"><URL>&src;/BlackBox.css</URL><MD5>9a9b6e96bf15465ae65308ced4409e2a</MD5></FILE>
 <FILE Name="&cache;/BlackBox.js"><URL>&src;/BlackBox.js</URL><MD5>9e0eae9554c4400cba6bfc4aaef9c2d0</MD5></FILE>
 <FILE Name="&cache;/event/stopping_svcs"><URL>&src;/event/stopping_svcs</URL><MD5>2ba80623c5c38bfe6a7067bb74d0b027</MD5></FILE>
 <FILE Name="&cache;/black-box-icon.png"><URL>&src;/black-box-icon.png</URL><MD5>c557446c92ccf1c5c8883507c24cdea5</MD5></FILE>
