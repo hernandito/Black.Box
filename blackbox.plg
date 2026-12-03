@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name    "blackbox">
 <!ENTITY author  "hernandito">
-<!ENTITY version "2026.12.01c">
+<!ENTITY version "2026.12.03">
 <!ENTITY github  "hernandito/Black.Box">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">
 <!ENTITY plugdir "/usr/local/emhttp/plugins/&name;">
@@ -19,6 +19,10 @@
         min="6.12.0">
 
 <CHANGES>
+###2026.12.03
+- New look, shared with Plugin Deck, Script Deck and Backup Check: a grey header bar, the setup steps as a compact filter row, bordered panels and tiles instead of shadows, compact buttons, and the family orange.
+- The page uses the Inter / Segoe UI system font instead of IBM Plex, so it no longer loads a font from the internet.
+- Fixed: the page could be slightly wider than the window, adding a sideways scrollbar.
 ###2026.12.01c
 - Live status: the Destination tile now shows the SMB account the off-box mount
   authenticates as (small sub-line, e.g. "as unraidlog"), or "guest" for a

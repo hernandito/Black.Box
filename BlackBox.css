@@ -138,3 +138,59 @@
 
 .bb-empty{color:var(--mut);padding:40px;text-align:center}
 @media(max-width:560px){.bb-os{grid-template-columns:1fr}}
+
+/* ===== Deck Style: the look shared with hernandito's other plugins (Plugin Deck, Script Deck, Backup Check…).
+   The palette above is re-pointed to Deck Style; the header, steps, panels, tiles and buttons follow it.
+   Inter replaces IBM Plex, so the page no longer needs a font from the internet. ===== */
+.bb-wrap{
+  --bg:#f6f6f6; --panel:#ffffff; --ink:#1d1d1d; --mut:#5f5f5f; --line:#c9c9c9;
+  --accent:#d45e0b; --accent-ink:#fff; --good:#15803d; --warn:#b45309; --bad:#b91c1c;
+  --chip:#f4f4f4; --shadow:none;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --sans:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+  background:#ececec;padding:12px 20px 36px;border-radius:12px;font-size:14px;line-height:1.45;
+  box-sizing:border-box;max-width:100%;overflow-x:clip;   /* the padding counts inside the 100% width: no sideways scroll */
+}
+.bb-wrap.bb-dark{
+  --bg:#2e2e2e; --panel:#2b2b2b; --ink:#ececec; --mut:#a0a0a0; --line:#4a4a4a;
+  --accent:#e2701c; --good:#4ade80; --warn:#f5c27a; --bad:#f87171; --chip:#333; --shadow:none;
+  background:#1e1e1e;
+}
+/* header -> the grey top bar (logo at the top) */
+.bb-wrap .bb-head{gap:12px;margin:0 0 12px;background:#e5e5e5;border:1px solid #b4b4b4;border-radius:6px;padding:8px 14px}
+.bb-wrap.bb-dark .bb-head{background:#272727;border-color:#4a4a4a}
+.bb-wrap .bb-mark{width:64px;height:64px}
+.bb-wrap .bb-title{font-family:var(--sans);font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.bb-wrap .bb-sub{font-size:12px;margin-top:1px;max-width:82ch}
+/* setup steps -> the Deck filter track */
+.bb-wrap .bb-steps{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;background:#f6f6f6;border:1px solid #b4b4b4;border-radius:8px;padding:5px 6px}
+.bb-wrap.bb-dark .bb-steps{background:#2e2e2e;border-color:#4a4a4a}
+.bb-wrap .bb-step{height:26px;padding:0 9px 0 5px;border-radius:6px;border:1px solid transparent;background:transparent;color:#444;font-size:12.5px;font-weight:500;gap:7px}
+.bb-wrap.bb-dark .bb-step{color:#cfcfcf}
+.bb-wrap .bb-step .n{width:18px;height:18px;font-size:11px;font-weight:700;background:#fff;border:1px solid #c9c9c9;color:#5f5f5f}
+.bb-wrap .bb-step.on{background:#fdf0d8;border-color:#f0cf96;color:#8a4b06;font-weight:600}
+.bb-wrap.bb-dark .bb-step.on{background:#3b2c12;border-color:#6b4d1c;color:#f5c27a}
+.bb-wrap .bb-step.on .n{background:#d45e0b;border-color:#d45e0b;color:#fff}
+.bb-wrap .bb-step.done{color:#14632f}
+.bb-wrap.bb-dark .bb-step.done{color:#7ddf9f}
+.bb-wrap .bb-step.done .n{background:#15803d;border-color:#15803d;color:#fff}
+/* panels and tiles: borders, not shadows */
+.bb-wrap .bb-panel{border-radius:12px;box-shadow:none;padding:18px 20px;margin-bottom:12px}
+.bb-wrap .bb-tile{border-radius:12px;box-shadow:none}
+.bb-wrap .bb-tile .v{font-size:14px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.bb-wrap .bb-stat{margin-bottom:12px}
+/* flow: the live hop in the status green */
+.bb-wrap .bb-flow .node{background:#fff;border:1px solid #c9c9c9;padding:5px 12px;border-radius:999px;font-size:12.5px}
+.bb-wrap.bb-dark .bb-flow .node{background:#2b2b2b;border-color:#4a4a4a}
+.bb-wrap .bb-flow .node.live{background:#dff1e5;border-color:#dff1e5;color:#14632f}
+.bb-wrap.bb-dark .bb-flow .node.live{background:#17321f;border-color:#17321f;color:#7ddf9f}
+/* buttons -> Deck buttons */
+.bb-wrap .bb-btn{height:32px;padding:0 13px;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;border:1px solid #b4b4b4;
+  background:#fff;color:#1d1d1d;font-size:13px;font-weight:600;line-height:1}
+.bb-wrap .bb-btn:hover{background:#f1f1f1;border-color:#b4b4b4}
+.bb-wrap.bb-dark .bb-btn{background:#2b2b2b;border-color:#4a4a4a;color:#ececec}
+.bb-wrap.bb-dark .bb-btn:hover{background:#343434}
+.bb-wrap .bb-btn.primary{background:#d45e0b;border-color:#d45e0b;color:#fff}
+.bb-wrap .bb-btn.primary:hover{background:#b04c06;border-color:#b04c06;filter:none}
+.bb-wrap .bb-btn.danger{color:#b91c1c;border-color:#f1c4c4}
+.bb-wrap .bb-btn.danger:hover{background:#b91c1c;border-color:#b91c1c;color:#fff}
