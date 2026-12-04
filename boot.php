@@ -20,7 +20,7 @@ $cfg = bb_load();
 /* ---- 0. migrate off the legacy /mnt/blackbox mount --------------------- */
 bb_cleanup_legacy_mount();
 
-/* ---- 1. restore off-box streaming -------------------------------------- */
+/* ---- 1. mount the off-box share --------------------------------------- */
 if ($cfg) {
     @mkdir(BB_MOUNT, 0755, true);
     if (!bb_is_mounted() && !empty($cfg['profile'])) {
@@ -29,14 +29,6 @@ if ($cfg) {
         $src  = '//' . $cfg['host'] . '/' . $cfg['share'];
         bb_run('/sbin/mount -t cifs ' . bb_q($src) . ' ' . bb_q(BB_MOUNT)
              . ' -o ' . bb_q(bb_mount_opts($cfg['profile'], $auth)));
-    }
-    if (bb_is_mounted()) {
-        bb_seed_offbox($cfg['server'] ?? 'tower');       // backfill boot history before live stream
-        bb_write_rsyslog($cfg['server'] ?? 'tower');
-        bb_write_logrotate($cfg['server'] ?? 'tower');   // size-cap the off-box log
-        bb_sync_diagnostics();                           // mirror diagnostics bundles off-box
-        bb_write_flash_cron();                           // (re)install the ~weekly flash-backup cron (/etc is RAM)
-        bb_flash_async();                                // full USB/flash backup if the newest is stale (background)
     }
 }
 
@@ -83,6 +75,18 @@ if ($unclean && $cfg && bb_is_mounted()) {
     bb_notify('Unclean shutdown detected',
               'The server did not shut down cleanly, but the off-box share was not mounted at boot so no pre-crash log could be preserved. Check the Black Box connection.',
               'alert');
+}
+
+/* ---- 4. resume off-box streaming --------------------------------------- */
+// Only after the forensics above: seeding appends THIS boot's syslog to the off-box
+// file, so diagnosing afterwards would read the new boot instead of the pre-crash tail.
+if ($cfg && bb_is_mounted()) {
+    bb_seed_offbox($cfg['server'] ?? 'tower');       // backfill boot history before live stream
+    bb_write_rsyslog($cfg['server'] ?? 'tower');
+    bb_write_logrotate($cfg['server'] ?? 'tower');   // size-cap the off-box log
+    bb_sync_diagnostics();                           // mirror diagnostics bundles off-box
+    bb_write_flash_cron();                           // (re)install the ~weekly flash-backup cron (/etc is RAM)
+    bb_flash_async();                                // full USB/flash backup if the newest is stale (background)
 }
 
 echo "black box boot: " . ($unclean ? "UNCLEAN" : "clean") . ", mounted=" . (bb_is_mounted() ? 'yes' : 'no') . "\n";
