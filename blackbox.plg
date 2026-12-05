@@ -147,6 +147,7 @@ NAME="blackbox"
 rm -f /etc/rsyslog.d/blackbox.conf
 rm -f /etc/logrotate.d/blackbox
 rm -f /etc/cron.daily/blackbox-flash
+sed -i '/^# blackbox-clean-marker:/,+1d' /etc/rc.d/rc.local_shutdown 2>/dev/null   # the line boot.php added
 [ -x /etc/rc.d/rc.rsyslogd ] && /etc/rc.d/rc.rsyslogd restart
 /sbin/umount /var/lib/blackbox 2>/dev/null
 /sbin/umount /mnt/blackbox 2>/dev/null     # legacy location (pre-2026.12.01)
