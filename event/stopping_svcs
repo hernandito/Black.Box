@@ -4,9 +4,11 @@
 # next boot, marker present => clean (consumed); marker absent => unclean.
 BASE="/boot/config/plugins/blackbox"
 [ -d "$BASE" ] && date -Iseconds > "$BASE/last-clean-shutdown"
-# Flush and unmount the off-box share cleanly so the final lines land.
+# Flush so the final lines land. The off-box share is NOT unmounted here: rsyslog keeps
+# the file open, so a plain umount fails anyway, and with a hung share it waits for the
+# SMB timeout (about 3 minutes) and holds up the array stop. At shutdown rc.6 unmounts
+# every cifs mount itself (umount -a -l -f -t ...,cifs).
 /bin/sync
-/sbin/umount /var/lib/blackbox 2>/dev/null
 /sbin/umount /mnt/blackbox 2>/dev/null     # legacy location (pre-2026.12.01)
 /bin/rmdir  /mnt/blackbox 2>/dev/null
 exit 0

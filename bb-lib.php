@@ -222,17 +222,17 @@ function bb_write_rsyslog(string $serverName): bool {
     $file = BB_MOUNT . '/' . $name . '-syslog.log';
     $conf = <<<CONF
 # Black Box — live off-box syslog mirror (managed file; edits here are overwritten).
-# Tuned for CRASH CAPTURE: a queue keeps a slow/absent share from stalling logging,
-# but messages are dequeued one-at-a-time and flushed to the share immediately
-# (no async write buffer), so almost nothing is in RAM when a crash hits.
-\$ActionQueueType LinkedList
-\$ActionQueueFileName blackbox
-\$ActionQueueSaveOnShutdown on
-\$ActionQueueDequeueBatchSize 1
-\$ActionResumeRetryCount -1
-\$ActionResumeInterval 5
+# The queue settings sit INSIDE action(): rsyslog ignores legacy \$ActionQueue... lines
+# for action() objects and applies them to the next legacy action instead.
+# In-memory queue of its own, so a slow or hung share only holds up this action;
+# when it is full, new lines for the share are dropped at once (timeoutEnqueue 0)
+# instead of holding up the main queue, /var/log/syslog and the flash mirror.
 *.* action(type="omfile" file="$file"
-           flushOnTXEnd="on" asyncWriting="off")
+           flushOnTXEnd="on" asyncWriting="off"
+           queue.type="LinkedList" queue.size="20000"
+           queue.dequeueBatchSize="1" queue.timeoutEnqueue="0"
+           queue.timeoutShutdown="1000" queue.timeoutActionCompletion="1000"
+           action.resumeRetryCount="-1" action.resumeInterval="5")
 CONF;
     $ok = @file_put_contents(BB_RSYSLOG, $conf . "\n") !== false;
     bb_run('/etc/rc.d/rc.rsyslogd restart');   // pick up the drop-in
