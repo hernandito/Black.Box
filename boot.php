@@ -40,6 +40,8 @@ if ($cfg) {
     }
 }
 
+bb_install_shutdown_hook();                 // marker on every orderly halt/reboot, array started or not
+
 /* ---- 2. clean vs unclean ----------------------------------------------- */
 // Absent marker = crash — but ONLY when we actually just booted. A mid-session
 // plugin install/upgrade also runs boot.php (and the marker was consumed at the

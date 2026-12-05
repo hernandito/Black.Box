@@ -36,6 +36,7 @@ define('BB_FLASHCRON', '/etc/cron.daily/blackbox-flash');    // flash-backup tri
 define('BB_STATE',   '/var/local/emhttp/blackbox.state');    // runtime status (RAM; cheap to read)
 define('BB_LOGMARK', BB_BASE . '/last-clean-shutdown');      // forensics: clean-shutdown marker
 define('BB_BOOT_WINDOW', 600);                               // sec: an absent marker only counts as a crash this soon after boot (a mid-session reinstall has high uptime → not a crash)
+define('BB_SHUTDOWN_RC', '/etc/rc.d/rc.local_shutdown');   // unRAID runs this on EVERY orderly halt/reboot (rc.0/rc.6)
 define('BB_NOTIFY',  '/usr/local/emhttp/webGui/scripts/notify'); // native unRAID agent
 
 /* smbclient wants host\user; keep names tame so shell-quoting stays simple. */
@@ -477,6 +478,18 @@ TXT;
     // Windows-friendly line endings for Notepad.
     @file_put_contents(BB_MOUNT . '/' . $name . '-FLASH-REBUILD-README.txt',
                        str_replace("\n", "\r\n", $txt) . "\r\n");
+}
+
+/* Orderly halt/reboot with the array STOPPED fires no emhttp event, so event/stopping_svcs
+ * never runs and the next boot would report a crash. unRAID runs rc.local_shutdown from
+ * rc.0/rc.6 on every orderly halt/reboot, array started or not. /etc is RAM, so the line is
+ * re-added on every boot; the tag keeps it from being added twice. */
+function bb_install_shutdown_hook(): void {
+    $rc = @file_get_contents(BB_SHUTDOWN_RC);
+    if ($rc === false || strpos($rc, '# blackbox-clean-marker') !== false) return;
+    $add = "\n# blackbox-clean-marker: orderly halt/reboot (array started or not)\n"
+         . '[ -d ' . BB_BASE . ' ] && date -Iseconds > ' . BB_LOGMARK . "\n";
+    @file_put_contents(BB_SHUTDOWN_RC, rtrim($rc, "\n") . "\n" . $add);
 }
 
 /* ---- status ------------------------------------------------------------- */

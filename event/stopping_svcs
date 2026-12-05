@@ -1,9 +1,14 @@
 #!/bin/bash
-# Black Box — fired by unRAID when services stop on an ORDERLY shutdown/reboot.
-# Writing this marker is how boot.php tells a clean shutdown from a crash:
-# next boot, marker present => clean (consumed); marker absent => unclean.
+# Black Box — fired by unRAID when the array's services stop. That happens on EVERY array
+# stop, not only on a shutdown/reboot, so the clean-shutdown marker is written only when the
+# system is really going down (runlevel 0 = halt, 6 = reboot). A marker written at a plain
+# array stop would make a later crash (after the array is started again) look clean.
+# A halt/reboot with the array stopped fires no event; boot.php hooks rc.local_shutdown for that.
+# boot.php: marker present => clean (consumed); marker absent => unclean.
 BASE="/boot/config/plugins/blackbox"
-[ -d "$BASE" ] && date -Iseconds > "$BASE/last-clean-shutdown"
+case "$(/sbin/runlevel 2>/dev/null)" in
+  *" 0"|*" 6") [ -d "$BASE" ] && date -Iseconds > "$BASE/last-clean-shutdown" ;;
+esac
 # Flush and unmount the off-box share cleanly so the final lines land.
 /bin/sync
 /sbin/umount /var/lib/blackbox 2>/dev/null
