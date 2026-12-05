@@ -550,35 +550,45 @@ function bb_last_crash(): ?array {
  * the usual unRAID killers. Returns ['cause','detail','evidence'] or null.
  */
 function bb_diagnose(array $lines): ?array {
-    $blob = strtolower(implode("\n", $lines));
+    // Each rule is matched per line, and only against kernel lines (" kernel: "), so
+    // daemon chatter that merely mentions a word (autotweak "Set nvme4 APST ... Timeout",
+    // rc.mcelog "MCElog daemon... Started", emhttpd "shcmd ... shutdown") is not
+    // taken for a fault.
+    $k = ' kernel: ';
     $sig = [
-        ['/nvme.*(i\/o|controller is down|resetting|not ready|timeout)/',
-         'NVMe device fault',
-         'An NVMe drive stopped responding (controller down / I/O timeout). On this server that was the cache device dropping off the bus — check power/cabling to the NVMe and the cache pool.'],
-        ['/(xfs|md).*(corruption|shutdown|metadata i\/o error|log i\/o error)/',
+        ['/ kernel: .*(nvme\S*: .*(timeout|controller is down|not ready|resetting|reset controller|request disconnect|frozen state|failure state|removing)|i\/o error,? dev nvme|aer: .*(subordinate device reset failed|device recovery failed|uncorrectable \(fatal\)))/',
+         'NVMe / PCIe device fault',
+         'An NVMe drive or its PCIe link stopped responding (controller reset, link failure or I/O timeout). Check the slot, power and the drive; on a pool the other members may keep the data available.'],
+        ['/ kernel: .*xfs \([^)]*\): .*(corruption|shut ?down|metadata i\/o error|log i\/o error)/',
          'Filesystem forced offline',
-         'XFS/md took the filesystem offline after I/O errors — usually a symptom of the drive or controller above it failing, not the cause.'],
-        ['/(ata\d+|scsi).*(hard resetting link|failed command|frozen|link is slow)/',
+         'XFS took the filesystem offline after I/O errors — usually a symptom of the drive or controller below it failing, not the cause.'],
+        ['/ kernel: .*(ata\d+(\.\d+)?: .*(hard resetting link|failed command|frozen|link is slow)|md: disk\d+ (read|write) error)/',
          'SATA link / drive error',
          'A SATA link kept resetting or a command failed — suspect that drive, its cable, or a backplane/HBA port.'],
-        ['/(mce|machine check|hardware error|thermal event|cpu\d+ temperature above)/',
+        ['/( kernel: .*(mce: \[hardware error\]|machine check|thermal event|temperature above threshold)|mcelog: .*hardware event)/',
          'CPU / hardware (MCE) or thermal event',
          'The CPU reported a machine-check or thermal event — check cooling and seating; recurring MCEs point at CPU/VRM/RAM.'],
-        ['/(out of memory|oom-killer|killed process)/',
+        ['/ kernel: .*(squashfs error|fat-fs \([^)]*\): .*(error|bread))/',
+         'Boot flash (USB) read errors',
+         'The kernel could not read the USB boot flash (squashfs/FAT read errors), typical when the stick drops off USB. The server then fails slowly; check the stick and use a USB 2/3 port without a hub.'],
+        ['/ kernel: (out of memory: killed process|kernel panic - not syncing: (system is deadlocked on memory|out of memory))/',
          'Out of memory',
-         'The kernel OOM-killer ran — a container or process exhausted RAM. Check Docker memory limits and recent additions.'],
-        ['/(ext4|btrfs).*(error|corruption|forced readonly)/',
+         'The kernel OOM-killer ran for the whole host — RAM ran out. Check Docker/VM memory limits and recent additions.'],
+        ['/ kernel: .*(btrfs (error|critical)|btrfs: error|ext4-fs error|forced readonly)/',
          'Pool/filesystem error',
          'A btrfs/ext4 pool reported errors and may have gone read-only — scrub the pool and check the member drives.'],
+        ['/ kernel: memory cgroup out of memory: killed process/',
+         'Container memory limit reached',
+         'A container hit its own memory limit and the kernel killed a process inside it. The host itself had memory, so this alone does not explain a crash.'],
     ];
     foreach ($sig as [$re, $cause, $detail]) {
-        if (preg_match($re, $blob)) {
-            $ev = [];
-            foreach (array_reverse($lines) as $l) {
-                if (@preg_match($re, strtolower($l)) && $l !== '') { $ev[] = $l; if (count($ev) >= 3) break; }
+        $ev = [];
+        foreach (array_reverse($lines) as $l) {
+            if ($l !== '' && (strpos($l, $k) !== false || stripos($l, 'mcelog:') !== false)) {
+                if (preg_match($re, strtolower($l))) { $ev[] = $l; if (count($ev) >= 3) break; }
             }
-            return ['cause' => $cause, 'detail' => $detail, 'evidence' => array_reverse($ev)];
         }
+        if ($ev) return ['cause' => $cause, 'detail' => $detail, 'evidence' => array_reverse($ev)];
     }
     return null;
 }
