@@ -58,9 +58,11 @@ function bb_run(string $cmd, int &$rc = null): string {
 /* Each profile is what mount.cifs / smbclient need to agree with the peer. */
 function bb_smb_profiles(): array {
     return [
-        ['label' => 'SMB3 (modern Win/macOS/Samba)', 'vers' => '3.0', 'sec' => 'ntlmssp'],
+        // vers=3 = "SMB3.0 or later": the kernel offers 3.0, 3.02 and 3.1.1 and takes the
+        // highest the server allows (a pinned 3.0 fails on servers that require 3.1.1).
+        ['label' => 'SMB3 (modern Win/macOS/Samba)', 'vers' => '3',   'sec' => 'ntlmssp'],
         ['label' => 'SMB2.1',                        'vers' => '2.1', 'sec' => 'ntlmssp'],
-        ['label' => 'SMB3 + NTLMv2',                 'vers' => '3.0', 'sec' => 'ntlmv2'],
+        ['label' => 'SMB3 + NTLMv2',                 'vers' => '3',   'sec' => 'ntlmv2'],
         ['label' => 'SMB1/CIFS (legacy NAS only)',   'vers' => '1.0', 'sec' => 'ntlm'],
     ];
 }
@@ -86,10 +88,13 @@ function bb_smb_list(string $host, array $auth): array {
         }
         // Map our vers to a protocol token smbclient actually accepts
         // ('SMB30'/'SMB21' are rejected with a warning; valid are SMB3/SMB2/NT1).
-        $proto = ['3.0' => 'SMB3', '2.1' => 'SMB2', '1.0' => 'NT1'][$p['vers']] ?? 'SMB3';
+        $proto = ['3' => 'SMB3', '2.1' => 'SMB2', '1.0' => 'NT1'][$p['vers']] ?? 'SMB3';
+        // For SMB3 also raise the minimum to SMB3_00 (smbclient's default minimum is
+        // SMB2_02), so the scan only succeeds where the vers=3 mount can succeed too.
+        $min = ($proto === 'SMB3') ? ' --option=' . bb_q('client min protocol=SMB3_00') : '';
         $cmd = '/usr/bin/smbclient -L ' . bb_q('//' . $host)
              . ' ' . $cred
-             . ' -m ' . bb_q($proto)
+             . ' -m ' . bb_q($proto) . $min
              . ' 2>&1';
         $rc  = 0;
         $out = bb_run($cmd, $rc);
