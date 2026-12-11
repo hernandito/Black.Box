@@ -90,13 +90,13 @@
   under &cache; (a per-version folder), so a boot needs no internet after the first
   install. The install script below copies them into the RAM plugin folder.
 -->
-<FILE Name="&cache;/bb-lib.php"><URL>&src;/bb-lib.php</URL><MD5>1671dad9dd163473860c182ca6f2c960</MD5></FILE>
+<FILE Name="&cache;/bb-lib.php"><URL>&src;/bb-lib.php</URL><MD5>e0c32bb04cf3ef8e3dc0664b52cfeeb5</MD5></FILE>
 <FILE Name="&cache;/BlackBox.php"><URL>&src;/BlackBox.php</URL><MD5>7256d96beb1ef918118b4784e1632dd7</MD5></FILE>
-<FILE Name="&cache;/boot.php"><URL>&src;/boot.php</URL><MD5>299d7f284fb5b390b8ed3add078fb1eb</MD5></FILE>
+<FILE Name="&cache;/boot.php"><URL>&src;/boot.php</URL><MD5>1f606ed58c2ee64f18eefd958bfb16ac</MD5></FILE>
 <FILE Name="&cache;/BlackBox.page"><URL>&src;/BlackBox.page</URL><MD5>58e9b8ac36b6a24e58bfac89f087cebb</MD5></FILE>
 <FILE Name="&cache;/BlackBox.css"><URL>&src;/BlackBox.css</URL><MD5>3f2f0ca2aca453f2d43ff465544ba23d</MD5></FILE>
-<FILE Name="&cache;/BlackBox.js"><URL>&src;/BlackBox.js</URL><MD5>9e0eae9554c4400cba6bfc4aaef9c2d0</MD5></FILE>
-<FILE Name="&cache;/event/stopping_svcs"><URL>&src;/event/stopping_svcs</URL><MD5>2ba80623c5c38bfe6a7067bb74d0b027</MD5></FILE>
+<FILE Name="&cache;/BlackBox.js"><URL>&src;/BlackBox.js</URL><MD5>c3f40d4ad589283e56d2ab8626a665fe</MD5></FILE>
+<FILE Name="&cache;/event/stopping_svcs"><URL>&src;/event/stopping_svcs</URL><MD5>d70e2b03f83093d1126caefa5fcdc8bf</MD5></FILE>
 <FILE Name="&cache;/black-box-icon.png"><URL>&src;/black-box-icon.png</URL><MD5>c557446c92ccf1c5c8883507c24cdea5</MD5></FILE>
 <FILE Name="&cache;/black-box-icon-dark.png"><URL>&src;/black-box-icon-dark.png</URL><MD5>c39fd57a0a73695d19f606aec636c8c5</MD5></FILE>
 <!-- Short description shown on the unRAID Plugins page (ShowPlugins.php renders plugins/<name>/README.md). Installed as README.md; the big landing README stays on GitHub. -->
