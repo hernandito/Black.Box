@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name    "blackbox">
 <!ENTITY author  "hernandito">
-<!ENTITY version "2026.12.03">
+<!ENTITY version "2026.12.11">
 <!ENTITY github  "hernandito/Black.Box">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">
 <!ENTITY plugdir "/usr/local/emhttp/plugins/&name;">
@@ -19,6 +19,14 @@
         min="6.12.0">
 
 <CHANGES>
+###2026.12.11
+- A share that stops answering no longer holds up the server: the off-box log has its own queue (logging to the server's own syslog carries on), and stopping the array or rebooting no longer waits minutes for the hung share.
+- Crash reports read the lines from BEFORE the crash: the new boot's log is added to the off-box file only after the crash is examined.
+- Crash cause: only real kernel error lines count, so normal lines (MCElog starting or stopping, NVMe power settings, a shutdown command) no longer produce a false cause. NVMe drives dropping off the PCIe bus are now recognised ("NVMe / PCIe device fault"), plus USB boot-flash read errors and a container reaching its own memory limit.
+- Clean or unclean shutdown is now detected correctly: an array stop no longer counts as a clean shutdown, and a halt or reboot with the array stopped no longer raises a false crash alert.
+- SMB3 connections accept SMB 3.0 up to 3.1.1, so shares that require SMB 3.1.1 work (re-run the setup to use it on an existing connection).
+- Security: share names found by "Scan for shared folders" are shown as plain text. Found by the Community Applications review.
+- Thanks to luuvasara for the first five.
 ###2026.12.03
 - New look, shared with Plugin Deck, Script Deck and Backup Check: a grey header bar, the setup steps as a compact filter row, bordered panels and tiles instead of shadows, compact buttons, and the family orange.
 - The page uses the Inter / Segoe UI system font instead of IBM Plex, so it no longer loads a font from the internet.
@@ -147,6 +155,7 @@ NAME="blackbox"
 rm -f /etc/rsyslog.d/blackbox.conf
 rm -f /etc/logrotate.d/blackbox
 rm -f /etc/cron.daily/blackbox-flash
+sed -i '/^# blackbox-clean-marker:/,+1d' /etc/rc.d/rc.local_shutdown 2>/dev/null   # the line boot.php added
 [ -x /etc/rc.d/rc.rsyslogd ] && /etc/rc.d/rc.rsyslogd restart
 /sbin/umount /var/lib/blackbox 2>/dev/null
 /sbin/umount /mnt/blackbox 2>/dev/null     # legacy location (pre-2026.12.01)

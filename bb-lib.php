@@ -36,6 +36,7 @@ define('BB_FLASHCRON', '/etc/cron.daily/blackbox-flash');    // flash-backup tri
 define('BB_STATE',   '/var/local/emhttp/blackbox.state');    // runtime status (RAM; cheap to read)
 define('BB_LOGMARK', BB_BASE . '/last-clean-shutdown');      // forensics: clean-shutdown marker
 define('BB_BOOT_WINDOW', 600);                               // sec: an absent marker only counts as a crash this soon after boot (a mid-session reinstall has high uptime → not a crash)
+define('BB_SHUTDOWN_RC', '/etc/rc.d/rc.local_shutdown');   // unRAID runs this on EVERY orderly halt/reboot (rc.0/rc.6)
 define('BB_NOTIFY',  '/usr/local/emhttp/webGui/scripts/notify'); // native unRAID agent
 
 /* smbclient wants host\user; keep names tame so shell-quoting stays simple. */
@@ -58,9 +59,11 @@ function bb_run(string $cmd, int &$rc = null): string {
 /* Each profile is what mount.cifs / smbclient need to agree with the peer. */
 function bb_smb_profiles(): array {
     return [
-        ['label' => 'SMB3 (modern Win/macOS/Samba)', 'vers' => '3.0', 'sec' => 'ntlmssp'],
+        // vers=3 = "SMB3.0 or later": the kernel offers 3.0, 3.02 and 3.1.1 and takes the
+        // highest the server allows (a pinned 3.0 fails on servers that require 3.1.1).
+        ['label' => 'SMB3 (modern Win/macOS/Samba)', 'vers' => '3',   'sec' => 'ntlmssp'],
         ['label' => 'SMB2.1',                        'vers' => '2.1', 'sec' => 'ntlmssp'],
-        ['label' => 'SMB3 + NTLMv2',                 'vers' => '3.0', 'sec' => 'ntlmv2'],
+        ['label' => 'SMB3 + NTLMv2',                 'vers' => '3',   'sec' => 'ntlmv2'],
         ['label' => 'SMB1/CIFS (legacy NAS only)',   'vers' => '1.0', 'sec' => 'ntlm'],
     ];
 }
@@ -86,10 +89,13 @@ function bb_smb_list(string $host, array $auth): array {
         }
         // Map our vers to a protocol token smbclient actually accepts
         // ('SMB30'/'SMB21' are rejected with a warning; valid are SMB3/SMB2/NT1).
-        $proto = ['3.0' => 'SMB3', '2.1' => 'SMB2', '1.0' => 'NT1'][$p['vers']] ?? 'SMB3';
+        $proto = ['3' => 'SMB3', '2.1' => 'SMB2', '1.0' => 'NT1'][$p['vers']] ?? 'SMB3';
+        // For SMB3 also raise the minimum to SMB3_00 (smbclient's default minimum is
+        // SMB2_02), so the scan only succeeds where the vers=3 mount can succeed too.
+        $min = ($proto === 'SMB3') ? ' --option=' . bb_q('client min protocol=SMB3_00') : '';
         $cmd = '/usr/bin/smbclient -L ' . bb_q('//' . $host)
              . ' ' . $cred
-             . ' -m ' . bb_q($proto)
+             . ' -m ' . bb_q($proto) . $min
              . ' 2>&1';
         $rc  = 0;
         $out = bb_run($cmd, $rc);
@@ -222,17 +228,17 @@ function bb_write_rsyslog(string $serverName): bool {
     $file = BB_MOUNT . '/' . $name . '-syslog.log';
     $conf = <<<CONF
 # Black Box — live off-box syslog mirror (managed file; edits here are overwritten).
-# Tuned for CRASH CAPTURE: a queue keeps a slow/absent share from stalling logging,
-# but messages are dequeued one-at-a-time and flushed to the share immediately
-# (no async write buffer), so almost nothing is in RAM when a crash hits.
-\$ActionQueueType LinkedList
-\$ActionQueueFileName blackbox
-\$ActionQueueSaveOnShutdown on
-\$ActionQueueDequeueBatchSize 1
-\$ActionResumeRetryCount -1
-\$ActionResumeInterval 5
+# The queue settings sit INSIDE action(): rsyslog ignores legacy \$ActionQueue... lines
+# for action() objects and applies them to the next legacy action instead.
+# In-memory queue of its own, so a slow or hung share only holds up this action;
+# when it is full, new lines for the share are dropped at once (timeoutEnqueue 0)
+# instead of holding up the main queue, /var/log/syslog and the flash mirror.
 *.* action(type="omfile" file="$file"
-           flushOnTXEnd="on" asyncWriting="off")
+           flushOnTXEnd="on" asyncWriting="off"
+           queue.type="LinkedList" queue.size="20000"
+           queue.dequeueBatchSize="1" queue.timeoutEnqueue="0"
+           queue.timeoutShutdown="1000" queue.timeoutActionCompletion="1000"
+           action.resumeRetryCount="-1" action.resumeInterval="5")
 CONF;
     $ok = @file_put_contents(BB_RSYSLOG, $conf . "\n") !== false;
     bb_run('/etc/rc.d/rc.rsyslogd restart');   // pick up the drop-in
@@ -479,6 +485,18 @@ TXT;
                        str_replace("\n", "\r\n", $txt) . "\r\n");
 }
 
+/* Orderly halt/reboot with the array STOPPED fires no emhttp event, so event/stopping_svcs
+ * never runs and the next boot would report a crash. unRAID runs rc.local_shutdown from
+ * rc.0/rc.6 on every orderly halt/reboot, array started or not. /etc is RAM, so the line is
+ * re-added on every boot; the tag keeps it from being added twice. */
+function bb_install_shutdown_hook(): void {
+    $rc = @file_get_contents(BB_SHUTDOWN_RC);
+    if ($rc === false || strpos($rc, '# blackbox-clean-marker') !== false) return;
+    $add = "\n# blackbox-clean-marker: orderly halt/reboot (array started or not)\n"
+         . '[ -d ' . BB_BASE . ' ] && date -Iseconds > ' . BB_LOGMARK . "\n";
+    @file_put_contents(BB_SHUTDOWN_RC, rtrim($rc, "\n") . "\n" . $add);
+}
+
 /* ---- status ------------------------------------------------------------- */
 
 function bb_is_mounted(): bool {
@@ -550,35 +568,45 @@ function bb_last_crash(): ?array {
  * the usual unRAID killers. Returns ['cause','detail','evidence'] or null.
  */
 function bb_diagnose(array $lines): ?array {
-    $blob = strtolower(implode("\n", $lines));
+    // Each rule is matched per line, and only against kernel lines (" kernel: "), so
+    // daemon chatter that merely mentions a word (autotweak "Set nvme4 APST ... Timeout",
+    // rc.mcelog "MCElog daemon... Started", emhttpd "shcmd ... shutdown") is not
+    // taken for a fault.
+    $k = ' kernel: ';
     $sig = [
-        ['/nvme.*(i\/o|controller is down|resetting|not ready|timeout)/',
-         'NVMe device fault',
-         'An NVMe drive stopped responding (controller down / I/O timeout). On this server that was the cache device dropping off the bus — check power/cabling to the NVMe and the cache pool.'],
-        ['/(xfs|md).*(corruption|shutdown|metadata i\/o error|log i\/o error)/',
+        ['/ kernel: .*(nvme\S*: .*(timeout|controller is down|not ready|resetting|reset controller|request disconnect|frozen state|failure state|removing)|i\/o error,? dev nvme|aer: .*(subordinate device reset failed|device recovery failed|uncorrectable \(fatal\)))/',
+         'NVMe / PCIe device fault',
+         'An NVMe drive or its PCIe link stopped responding (controller reset, link failure or I/O timeout). Check the slot, power and the drive; on a pool the other members may keep the data available.'],
+        ['/ kernel: .*xfs \([^)]*\): .*(corruption|shut ?down|metadata i\/o error|log i\/o error)/',
          'Filesystem forced offline',
-         'XFS/md took the filesystem offline after I/O errors — usually a symptom of the drive or controller above it failing, not the cause.'],
-        ['/(ata\d+|scsi).*(hard resetting link|failed command|frozen|link is slow)/',
+         'XFS took the filesystem offline after I/O errors — usually a symptom of the drive or controller below it failing, not the cause.'],
+        ['/ kernel: .*(ata\d+(\.\d+)?: .*(hard resetting link|failed command|frozen|link is slow)|md: disk\d+ (read|write) error)/',
          'SATA link / drive error',
          'A SATA link kept resetting or a command failed — suspect that drive, its cable, or a backplane/HBA port.'],
-        ['/(mce|machine check|hardware error|thermal event|cpu\d+ temperature above)/',
+        ['/( kernel: .*(mce: \[hardware error\]|machine check|thermal event|temperature above threshold)|mcelog: .*hardware event)/',
          'CPU / hardware (MCE) or thermal event',
          'The CPU reported a machine-check or thermal event — check cooling and seating; recurring MCEs point at CPU/VRM/RAM.'],
-        ['/(out of memory|oom-killer|killed process)/',
+        ['/ kernel: .*(squashfs error|fat-fs \([^)]*\): .*(error|bread))/',
+         'Boot flash (USB) read errors',
+         'The kernel could not read the USB boot flash (squashfs/FAT read errors), typical when the stick drops off USB. The server then fails slowly; check the stick and use a USB 2/3 port without a hub.'],
+        ['/ kernel: (out of memory: killed process|kernel panic - not syncing: (system is deadlocked on memory|out of memory))/',
          'Out of memory',
-         'The kernel OOM-killer ran — a container or process exhausted RAM. Check Docker memory limits and recent additions.'],
-        ['/(ext4|btrfs).*(error|corruption|forced readonly)/',
+         'The kernel OOM-killer ran for the whole host — RAM ran out. Check Docker/VM memory limits and recent additions.'],
+        ['/ kernel: .*(btrfs (error|critical)|btrfs: error|ext4-fs error|forced readonly)/',
          'Pool/filesystem error',
          'A btrfs/ext4 pool reported errors and may have gone read-only — scrub the pool and check the member drives.'],
+        ['/ kernel: memory cgroup out of memory: killed process/',
+         'Container memory limit reached',
+         'A container hit its own memory limit and the kernel killed a process inside it. The host itself had memory, so this alone does not explain a crash.'],
     ];
     foreach ($sig as [$re, $cause, $detail]) {
-        if (preg_match($re, $blob)) {
-            $ev = [];
-            foreach (array_reverse($lines) as $l) {
-                if (@preg_match($re, strtolower($l)) && $l !== '') { $ev[] = $l; if (count($ev) >= 3) break; }
+        $ev = [];
+        foreach (array_reverse($lines) as $l) {
+            if ($l !== '' && (strpos($l, $k) !== false || stripos($l, 'mcelog:') !== false)) {
+                if (preg_match($re, strtolower($l))) { $ev[] = $l; if (count($ev) >= 3) break; }
             }
-            return ['cause' => $cause, 'detail' => $detail, 'evidence' => array_reverse($ev)];
         }
+        if ($ev) return ['cause' => $cause, 'detail' => $detail, 'evidence' => array_reverse($ev)];
     }
     return null;
 }

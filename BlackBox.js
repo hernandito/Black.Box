@@ -212,7 +212,7 @@
       S.shares.forEach(function (sh) {
         var b = el("button", S.share === sh ? "sel" : null);
         b.appendChild(el("span", "fi", "\uD83D\uDCC1"));
-        b.appendChild(el("span", null, sh));
+        b.appendChild(el("span", null, esc(sh)));
         b.onclick = function () { S.share = sh; render(); };
         list.appendChild(b);
       });
