@@ -24,7 +24,7 @@ jobs:
         with:
           fetch-depth: 0          # need full history + tags
 
-      - name: Recompute MD5s and (re)tag the version
+      - name: Recompute MD5s + SHA256s and (re)tag the version
         run: |
           set -euo pipefail
           PLG="blackbox.plg"
@@ -40,8 +40,12 @@ jobs:
           for entry in "${FILES[@]}"; do
             dest="${entry%%=*}"; src="${entry##*=}"
             # Hash the committed blob (LF) — exactly what raw.githubusercontent serves.
+            # MD5 (CA requires it) and SHA256 (stronger; Unraid's plugin manager checks both).
             md5="$(git show "HEAD:$src" | md5sum | cut -d' ' -f1)"
-            sed -i -E "s#(<FILE Name=\"&cache;/${dest}\"><URL>&src;/${src}</URL><MD5>)[a-fA-F0-9]*(</MD5></FILE>)#\1${md5}\2#" "$PLG"
+            sha="$(git show "HEAD:$src" | sha256sum | cut -d' ' -f1)"
+            pat="(<FILE Name=\"&cache;/${dest}\"><URL>&src;/${src}</URL>)<MD5>[a-fA-F0-9]*</MD5>(<SHA256>[a-fA-F0-9]*</SHA256>)?(</FILE>)"
+            grep -qE "$pat" "$PLG" || { echo "ERROR: no <FILE> line for $dest in $PLG"; exit 1; }
+            sed -i -E "s#${pat}#\1<MD5>${md5}</MD5><SHA256>${sha}</SHA256>\3#" "$PLG"
             printf '  %s  %s%s\n' "$md5" "$src" "$([ "$dest" != "$src" ] && echo " -> $dest")"
           done
 
@@ -51,10 +55,10 @@ jobs:
           if ! git diff --quiet -- "$PLG"; then
             git add "$PLG"
             # [skip ci] so this bot commit doesn't re-trigger the workflow.
-            git commit -m "Release $VERSION (auto MD5) [skip ci]"
+            git commit -m "Release $VERSION (auto MD5 + SHA256) [skip ci]"
             git push origin HEAD:main
           else
-            echo "blackbox.plg MD5s already current — no commit needed."
+            echo "blackbox.plg checksums already current — no commit needed."
           fi
 
           # Point the version tag at the commit that holds the matching .plg + files.

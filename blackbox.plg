@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name    "blackbox">
 <!ENTITY author  "hernandito">
-<!ENTITY version "2026.12.11">
+<!ENTITY version "2026.12.11a">
 <!ENTITY github  "hernandito/Black.Box">
 <!ENTITY pluginURL "https://raw.githubusercontent.com/&github;/main/&name;.plg">
 <!ENTITY plugdir "/usr/local/emhttp/plugins/&name;">
@@ -19,6 +19,12 @@
         min="6.12.0">
 
 <CHANGES>
+###2026.12.11a
+- The USB flash backup can be turned off: a checkbox during setup, and a "Turn off flash backup" button on the Live tab. It stays on for existing installs. When it is off, nothing is backed up and the weekly job is removed; backups already on the share are left for you to delete.
+- The page now says plainly that the flash backup includes secrets (license key, the share password, SSH or WireGuard keys, other plugins' saved passwords) and that anyone who can open the share can read it.
+- A username, password or domain with a line break is refused instead of adding extra lines to the SMB password file.
+- Every download is now also checked with SHA256, not only MD5.
+- From the Community Applications review.
 ###2026.12.11
 - A share that stops answering no longer holds up the server: the off-box log has its own queue (logging to the server's own syslog carries on), and stopping the array or rebooting no longer waits minutes for the hung share.
 - Crash reports read the lines from BEFORE the crash: the new boot's log is added to the off-box file only after the crash is examined.
@@ -82,9 +88,10 @@
 
 <!--
   OFFLINE-SAFE INSTALL
-  Community Applications requires an MD5 on EVERY downloaded file. Each MD5 is of
-  the COMMITTED GIT BLOB (LF), not the Windows working copy (CRLF) — regenerate
-  with ./release.sh on every release (it re-hashes, commits, tags, and pushes
+  Community Applications requires an MD5 on EVERY downloaded file; each also has a
+  SHA256 (stronger; Unraid's plugin manager checks both). Each hash is of the
+  COMMITTED GIT BLOB (LF), not the Windows working copy (CRLF). The release workflow
+  rewrites them on every push to main; ./release.sh does the same by hand (it re-hashes, commits, tags, and pushes
   branch + tag together; the download URLs via &src; are pinned to the tag, so a
   plain push without the tag leaves them 404). Files are cached on the flash drive
   under &cache; (a per-version folder), so a boot needs no internet after the first

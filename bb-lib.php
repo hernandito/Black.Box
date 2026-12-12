@@ -165,12 +165,24 @@ function bb_explain_smb_error(string $out): string {
 
 /* ---- mount / write-test / apply ---------------------------------------- */
 
+/* Username, password and domain must be single-line: mount.cifs reads them from a
+   "key=value" file, one per line. */
+function bb_auth_valid(array $auth): bool {
+    foreach (['user', 'pass', 'domain'] as $k) {
+        if (preg_match('/[\r\n\0]/', (string)($auth[$k] ?? ''))) return false;
+    }
+    return true;
+}
+
 /* Write the cifs credentials file (0600) that mount.cifs reads — keeps secrets off the mount argv. */
 function bb_write_creds(array $auth): void {
     if ($auth['mode'] === 'guest') { @unlink(BB_CREDS); return; }
-    $txt  = 'username=' . ($auth['user'] ?? '') . "\n";
-    $txt .= 'password=' . ($auth['pass'] ?? '') . "\n";
-    if (!empty($auth['domain'])) $txt .= 'domain=' . $auth['domain'] . "\n";
+    // One value per line: a line break inside a value would add its own line to the file.
+    // BlackBox.php already refuses such input (bb_auth_valid); this is the backstop.
+    $one = fn($v) => str_replace(["\r", "\n", "\0"], '', (string)$v);
+    $txt  = 'username=' . $one($auth['user'] ?? '') . "\n";
+    $txt .= 'password=' . $one($auth['pass'] ?? '') . "\n";
+    if (!empty($auth['domain'])) $txt .= 'domain=' . $one($auth['domain']) . "\n";
     @file_put_contents(BB_CREDS, $txt);
     @chmod(BB_CREDS, 0600);
 }
@@ -342,6 +354,8 @@ function bb_sync_diagnostics(int $keep = BB_KEEP_DIAG): void {
  * This image is INTENTIONALLY NOT sanitized (user's explicit choice for a home
  * LAN): it contains config/, which includes the license .key, the SMB creds this
  * plugin uses, and any VPN/SSH keys. Anything on the share is readable by the LAN.
+ * The page says so, and the admin can turn the backup off (config "flashBackup":
+ * false, see bb_flash_enabled); off means no cron, no backup at boot or on apply.
  * The ONLY things excluded are dead weight, never secrets:
  *   - previous/   the previous unRAID version's OS files (useless for a rebuild)
  *   - logs/       diagnostics we already mirror separately; not needed to boot
@@ -369,9 +383,21 @@ function bb_backup_flash(string $serverName, int $keep = BB_KEEP_FLASH): ?string
     return is_file($dest) ? $dest : null;
 }
 
+/* The flash backup is on unless the admin turned it off (a config without the key → on,
+   so existing installs keep their backups). */
+function bb_flash_enabled(?array $cfg = null): bool {
+    $cfg = $cfg ?? bb_load();
+    return ($cfg['flashBackup'] ?? true) !== false;
+}
+
+/* Install or remove the flash-backup cron to match the setting. */
+function bb_sync_flash_cron(?array $cfg = null): void {
+    if (bb_flash_enabled($cfg)) bb_write_flash_cron(); else bb_remove_flash_cron();
+}
+
 /* Run a flash backup only if the newest one is missing or older than BB_FLASH_MAXAGE. */
 function bb_backup_flash_if_due(string $serverName): ?string {
-    if (!bb_is_mounted()) return null;
+    if (!bb_is_mounted() || !bb_flash_enabled()) return null;
     $name = preg_replace('/[^\w\-]/', '', $serverName ?: 'tower');
     $newest = 0;
     foreach (glob(BB_MOUNT . '/' . $name . '-flash-*.zip') ?: [] as $f) {
@@ -388,6 +414,7 @@ function bb_backup_flash_if_due(string $serverName): ?string {
  */
 function bb_flash_async(string $fn = 'bb_backup_flash_if_due'): void {
     if (!preg_match('/^bb_backup_flash(_if_due)?$/', $fn)) return;      // allow-list
+    if (!bb_flash_enabled()) return;                                     // turned off on the page
     $code = 'require "/usr/local/emhttp/plugins/blackbox/bb-lib.php"; '
           . '$c=bb_load(); ' . $fn . '($c["server"]??"tower");';
     bb_run('nohup /usr/bin/php -r ' . bb_q($code) . ' >/dev/null 2>&1 &');
@@ -550,6 +577,7 @@ function bb_status(): array {
         'profile'    => $cfg['profile']['label'] ?? '',
         'lastCrash'  => bb_last_crash(),
         'flash'      => bb_flash_last($cfg['server'] ?? 'tower'),
+        'flashOn'    => bb_flash_enabled($cfg),
     ];
 }
 

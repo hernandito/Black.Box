@@ -1,1 +1,1 @@
-**Black Box** — streams your syslog, diagnostics, and a full USB boot-drive backup off-box to a Windows/SMB share in real time, so crash forensics survive even when the server goes down.
+**Black Box** — streams your syslog and diagnostics off-box to a Windows/SMB share in real time, so crash forensics survive even when the server goes down. Optional (on by default, can be turned off): a weekly full USB boot-drive backup to the same share, which includes your license key and saved passwords.

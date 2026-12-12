@@ -87,8 +87,8 @@ if ($cfg && bb_is_mounted()) {
     bb_write_rsyslog($cfg['server'] ?? 'tower');
     bb_write_logrotate($cfg['server'] ?? 'tower');   // size-cap the off-box log
     bb_sync_diagnostics();                           // mirror diagnostics bundles off-box
-    bb_write_flash_cron();                           // (re)install the ~weekly flash-backup cron (/etc is RAM)
-    bb_flash_async();                                // full USB/flash backup if the newest is stale (background)
+    bb_sync_flash_cron($cfg);                        // (re)install the ~weekly flash-backup cron if it is on (/etc is RAM)
+    bb_flash_async();                                // full USB/flash backup if on and the newest is stale (background)
 }
 
 echo "black box boot: " . ($unclean ? "UNCLEAN" : "clean") . ", mounted=" . (bb_is_mounted() ? 'yes' : 'no') . "\n";

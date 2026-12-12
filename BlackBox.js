@@ -71,6 +71,7 @@
     shares: [],
     share: (boot.config && boot.config.share) || "",
     server: (boot.hostname) || "tower",
+    flash: !(boot.config && boot.config.flashBackup === false),   // weekly USB flash backup (on unless turned off)
     busy: false,
     banner: null,        // {ok:bool, msg:string}
     scanned: false
@@ -224,6 +225,7 @@
     var bn = banner(); if (bn) p.appendChild(bn);
 
     if (S.share) {
+      p.appendChild(flashChoice());
       p.appendChild(actions([null, { label: "Test & continue", primary: true, busy: S.busy,
         go: function () { doTest(); } }]));
     }
@@ -257,10 +259,14 @@
     grid.appendChild(tile("Mirrored so far", fmtBytes(st.bytes || 0)));
     grid.appendChild(tile("SMB profile", esc(st.profile || "\u2014")));
     var fb = st.flash || {};
-    grid.appendChild(tile("USB flash backup", fb.when
-      ? fmtAgo(fb.when) + " \u00b7 " + fmtBytes(fb.size || 0)
-      : "<span class='bb-dot off'></span>none yet"));
+    var flashOn = st.flashOn !== false;
+    var fbV = !flashOn ? "<span class='bb-dot off'></span>Off"
+      : (fb.when ? fmtAgo(fb.when) + " \u00b7 " + fmtBytes(fb.size || 0)
+                 : "<span class='bb-dot off'></span>none yet");
+    if (!flashOn && fb.when) fbV += "<span class='bb-tsub'>last one " + fmtAgo(fb.when) + ", still on the share</span>";
+    grid.appendChild(tile("USB flash backup", fbV));
     p.appendChild(grid);
+    if (flashOn) p.appendChild(el("div", "bb-note warn bb-flashnote", "\u26a0\u00a0 " + FLASH_SECRETS));
 
     // flow
     var f = el("div", "bb-flow");
@@ -288,12 +294,33 @@
     p.appendChild(actions([
       { label: "Reconfigure", go: function () { S.step = 1; S.shares = []; S.scanned = false; render(); } },
       { label: "Refresh", go: function () { refreshStatus(); } },
+      { label: flashOn ? "Turn off flash backup" : "Turn on flash backup", go: function () { doFlash(!flashOn); } },
       { label: "Stop & remove", danger: true, go: function () { doRemove(); } }
     ]));
     return p;
   }
 
   /* ---------- helpers ---------- */
+
+  var FLASH_SECRETS = "The USB flash backup is a full copy of the boot drive. It includes your Unraid license key, " +
+    "the password Black Box uses for this share, any SSH or WireGuard keys, and other plugins’ saved passwords. " +
+    "Anyone who can open the share can read it.";
+
+  // Setup step: the "also back up the flash drive" choice, on by default.
+  function flashChoice() {
+    var w = el("label", "bb-check");
+    var box = el("input");
+    box.type = "checkbox"; box.checked = S.flash;
+    box.onchange = function () { S.flash = box.checked; };
+    w.appendChild(box);
+    var t = el("span");
+    t.appendChild(el("b", null, "Also back up the USB flash drive"));
+    t.appendChild(document.createTextNode(" to this share, about once a week (the newest 2 are kept), " +
+      "with a guide to rebuild the stick on Windows."));
+    t.appendChild(el("small", null, FLASH_SECRETS + " You can turn this off later."));
+    w.appendChild(t);
+    return w;
+  }
 
   function field(label, key, type, ph) {
     var w = el("div", "bb-field");
@@ -367,7 +394,7 @@
 
   function doApply() {
     S.busy = true; render();
-    post("apply", Object.assign(authFields(), { share: S.share, os: S.os, server: S.server }))
+    post("apply", Object.assign(authFields(), { share: S.share, os: S.os, server: S.server, flash: S.flash ? "1" : "0" }))
       .then(function (r) {
         S.busy = false;
         if (r.ok) { refreshStatus(4); }
@@ -382,6 +409,20 @@
       S.busy = false; boot.status = { configured: false }; boot.config = {};
       S.step = 1; S.shares = []; S.scanned = false; S.share = ""; render();
     });
+  }
+
+  function doFlash(on) {
+    var msg = on
+      ? "Turn on the weekly USB flash backup?\n\n" + FLASH_SECRETS + "\n\nIf the newest backup is over a week old, one starts now."
+      : "Turn off the weekly USB flash backup?\n\nBackups already on the share stay there. Delete them on the other computer if you don’t want them.";
+    if (!confirm(msg)) return;
+    S.busy = true; render();
+    post("flash", { on: on ? "1" : "0" }).then(function (r) {
+      S.busy = false;
+      if (r.ok) { boot.status = r.status; S.flash = on; if (boot.config) boot.config.flashBackup = on; }
+      else alert(r.error || "Could not change the setting.");
+      render();
+    }).catch(function () { S.busy = false; alert("Request failed."); render(); });
   }
 
   function refreshStatus(goStep) {

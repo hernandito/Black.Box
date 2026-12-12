@@ -8,6 +8,7 @@
  *   action=test    host, share, mode[, user, pass, ...]  -> mount + write-probe a chosen share
  *   action=apply   host, share, os, server, mode[, ...]  -> persist, mount, wire rsyslog dual-write
  *   action=status                                        -> current mount/stream status + tail
+ *   action=flash   on=1|0                                -> turn the weekly USB flash backup on/off
  *   action=remove                                        -> tear down (unmount, drop rsyslog action)
  */
 require __DIR__ . '/bb-lib.php';
@@ -21,6 +22,12 @@ $auth = [
     'domain' => $P('domain'),
 ];
 $action = $P('action');
+
+if (in_array($action, ['scan', 'test', 'apply'], true) && !bb_auth_valid($auth)) {
+    echo json_encode(['ok' => false, 'stage' => 'auth',
+                      'error' => 'The username, password and domain cannot contain line breaks.']);
+    exit;
+}
 
 switch ($action) {
 
@@ -42,6 +49,7 @@ case 'apply': {
     $test = bb_mount_and_test($P('host'), $P('share'), $list['profile'], $auth);
     if (!$test['ok']) { echo json_encode(['ok' => false, 'error' => $test['error']]); break; }
     $server = $P('server', 'tower');
+    $flashOn = $P('flash', '1') !== '0';   // the wizard's "Also back up the USB flash drive" box
     bb_save([
         'host'    => bb_clean($P('host')),
         'share'   => bb_clean($P('share')),
@@ -51,14 +59,15 @@ case 'apply': {
         'user'    => $auth['user'],
         'domain'  => $auth['domain'],
         'profile' => $list['profile'],
+        'flashBackup' => $flashOn,
         'savedAt' => date('c'),
     ]);
     bb_seed_offbox($server);       // backfill current in-RAM syslog so it matches Tools>System Log
     $wrote = bb_write_rsyslog($server);
     bb_write_logrotate($server);   // cap the off-box log size
     bb_sync_diagnostics();         // mirror existing diagnostics bundles off-box now
-    bb_write_flash_cron();         // install the ~weekly flash-backup cron
-    bb_flash_async('bb_backup_flash');   // take a first full flash backup now (background)
+    bb_sync_flash_cron();          // the ~weekly flash-backup cron, only when the backup is on
+    bb_flash_async('bb_backup_flash');   // first full flash backup now (background; no-op when off)
     bb_notify('Off-box logging enabled',
               'Live syslog is now mirroring to \\\\' . $P('host') . '\\' . $P('share') . '.', 'normal');
     echo json_encode(['ok' => true, 'rsyslog' => $wrote, 'profile' => $list['profile']['label']]);
@@ -68,6 +77,18 @@ case 'apply': {
 case 'status':
     echo json_encode(bb_status());
     break;
+
+case 'flash': {
+    // Turn the weekly USB flash backup on or off. Backups already on the share are left alone.
+    $cfg = bb_load();
+    if (!$cfg) { echo json_encode(['ok' => false, 'error' => 'Black Box is not set up yet.']); break; }
+    $cfg['flashBackup'] = $P('on') === '1';
+    if (!bb_save($cfg)) { echo json_encode(['ok' => false, 'error' => 'Could not save the setting to the flash drive.']); break; }
+    bb_sync_flash_cron($cfg);
+    if ($cfg['flashBackup']) bb_flash_async();   // back up now if the newest backup is over a week old
+    echo json_encode(['ok' => true, 'status' => bb_status()]);
+    break;
+}
 
 case 'remove':
     bb_remove_rsyslog();

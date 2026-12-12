@@ -38,8 +38,12 @@ git add -A
 for entry in "${FILES[@]}"; do
   dest="${entry%%=*}"          # name as installed / referenced in the .plg
   src="${entry##*=}"           # path in the repo (== dest when no '=' present)
+  # MD5 (CA requires it) and SHA256 (stronger; Unraid's plugin manager checks both).
   md5="$(git show ":$src" | md5sum | cut -d' ' -f1)"
-  sed -i -E "s#(<FILE Name=\"&cache;/${dest}\"><URL>&src;/${src}</URL><MD5>)[a-fA-F0-9]*(</MD5></FILE>)#\1${md5}\2#" "$PLG"
+  sha="$(git show ":$src" | sha256sum | cut -d' ' -f1)"
+  pat="(<FILE Name=\"&cache;/${dest}\"><URL>&src;/${src}</URL>)<MD5>[a-fA-F0-9]*</MD5>(<SHA256>[a-fA-F0-9]*</SHA256>)?(</FILE>)"
+  grep -qE "$pat" "$PLG" || { echo "ERROR: no <FILE> line for $dest in $PLG"; exit 1; }
+  sed -i -E "s#${pat}#\1<MD5>${md5}</MD5><SHA256>${sha}</SHA256>\3#" "$PLG"
   printf "  %s  %s%s\n" "$md5" "$src" "$([ "$dest" != "$src" ] && echo " -> $dest")"
 done
 
